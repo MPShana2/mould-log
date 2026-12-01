@@ -82,11 +82,17 @@ async function rptListing(l,onlyId){
     const listAll=async id=>{let out=[],tok;do{const r=await dList(`'${dq(id)}' in parents and trashed=false`,tok);out=out.concat(r.files||[]);tok=r.nextPageToken}while(tok);return sortDriveItems(out)};
     const tabs=tabIdsFor(l.mouldId,l.extraMouldIds),root=await listAll(folder.id);
     const subTitle=name=>{const id=tabs.find(x=>subName(x)===name);return id?`${subLabel(l,id)}  ${jobNames(l)[jobIds(l).indexOf(id)]||name}`:name};
+    // a tool's folder: straight in the work order's folder, or (sub-jobs made since Dec 2026) in the sub-job's own folder
+    const inDir=async(path)=>{let list=root,f=null;for(const seg of path.split("/")){f=list.find(x=>x.mimeType===FOLDER_MT&&x.name===seg);if(!f)return null;list=await listAll(f.id)}return list};
     if(onlyId&&tabs.includes(onlyId)){const mem=joinedOf(l,onlyId);
-      for(const id of [onlyId,...mem]){const sf=root.find(f=>f.mimeType===FOLDER_MT&&f.name===subName(id));if(sf)v.sets.push({title:mem.length?mName(id):"",items:await listAll(sf.id)})}}
+      for(const id of [onlyId,...mem]){const items=await inDir(subPath(l,id));if(items)v.sets.push({title:mem.length?mName(id):"",items:items.filter(f=>f.mimeType!==FOLDER_MT)})}}
     else{v.sets.push({title:tabs.length?"Work order":"",items:root.filter(f=>f.mimeType!==FOLDER_MT)});
-      const ord=sf=>{const i=tabs.findIndex(x=>subName(x)===sf.name);return i<0?999:i};
-      for(const sf of root.filter(f=>f.mimeType===FOLDER_MT).sort((a,b)=>ord(a)-ord(b)))v.sets.push({title:subTitle(sf.name),items:await listAll(sf.id)})}}
+      const dirs=new Map(tabs.filter(id=>subDir(l,id)).map(id=>[subDir(l,id),id])); // sub-job folder name -> its sub-job
+      const ord=sf=>{const i=dirs.has(sf.name)?tabs.indexOf(dirs.get(sf.name)):tabs.findIndex(x=>subName(x)===sf.name);return i<0?999:i};
+      for(const sf of root.filter(f=>f.mimeType===FOLDER_MT).sort((a,b)=>ord(a)-ord(b))){const items=await listAll(sf.id);
+        if(!dirs.has(sf.name)){v.sets.push({title:subTitle(sf.name),items});continue}
+        const lead=dirs.get(sf.name),loose=items.filter(f=>f.mimeType!==FOLDER_MT);if(loose.length)v.sets.push({title:subLabel(l,lead),items:loose});
+        for(const tf of items.filter(f=>f.mimeType===FOLDER_MT))v.sets.push({title:`${subLabel(l,lead)}  ${tf.name}`,items:(await listAll(tf.id)).filter(f=>f.mimeType!==FOLDER_MT)})}}}
   const skip=f=>/ Work order\.md$/i.test(f.name||"")||/ report\.(pdf|docx)$/i.test(f.name||"");
   v.images=[];v.other=[];v.videos=[];
   v.sets.forEach(st=>st.items.forEach(f=>{if(f.mimeType===FOLDER_MT||skip(f))return;const mt=String(f.mimeType||"");if(mt.startsWith("image/"))v.images.push({f,set:st});else{v.other.push({f,set:st});if(mt.startsWith("video/"))v.videos.push({f,set:st,vid:true})}}));
@@ -568,7 +574,7 @@ $("#rpt-go").onclick=async()=>{
     if(toDrive){
       try{if(!hasToken())throw {code:"needs_token"};const num=woNum(l.wo),tabs=tabIdsFor(l.mouldId,l.extraMouldIds);
         let folder=(await findWoFolder(num))||(await createWoFolder(num,jobTool(l)));
-        if(only&&tabs.includes(only))folder=(await findSubFolder(num,folder.id,subName(only)))||(await createSubFolder(num,folder.id,subName(only)));
+        if(only&&tabs.includes(only))folder=(await findSubFolder(num,folder.id,subPath(l,only)))||(await createSubFolder(num,folder.id,subPath(l,only)));
         const old=await dList(`'${dq(folder.id)}' in parents and name='${dq(name)}' and trashed=false`);
         const ex=old.files&&old.files[0];
         if(ex)await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(ex.id)}?uploadType=media&supportsAllDrives=true`,{method:"PATCH",headers:{"Content-Type":blob.type},body:blob});
