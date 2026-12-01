@@ -5706,14 +5706,18 @@ function updWithDraft(p){
 function updTarget(p){if(p==="m")return mUpdFor?mupdT(mUpdFor):null;const t=formTarget();if(!t)return null;return p==="b"?(boxFor&&boxFor!==FORCE?{...t,sub:subName(boxFor)}:null):t}
 // Newest photo first: still uploading, then by when it was taken
 function photosNewest(names,items){const at=n=>{const f=items.find(x=>x.name===n);return f?fileTaken(f):"9999"};return names.slice().sort((a,b)=>at(b).localeCompare(at(a)))}
+// the folders an update list's photos can be in: a sub-job with several moulds has one per mould (photos can be moved between them)
+function updKeys(p){const t=updTarget(p);if(!t)return [];if(p!=="b")return [[dkey(t),t]];const tools=galTools();
+  return (tools.length>1?tools.map(id=>({...t,sub:subName(id)})):[t]).map(x=>[dkey(x),x])}
+function updFind(keys,n){for(const [k] of keys){const st=driveState[k],f=st&&st.items&&st.items.find(x=>x.name===n);if(f)return {f,k}}return null}
 function updThumbs(p,names,removable){
-  if(!names||!names.length)return "";const t=updTarget(p),key=t&&dkey(t),st=key&&driveState[key];
-  if(t&&!st)dsEnsure(key,t);
-  const items=(st&&st.items)||[],q=queueCache.filter(x=>t&&x.num===t.num&&(x.sub||"")===(t.sub||""));names=photosNewest(names,items);
-  if(st&&st.status==="ready")updHeal(key,names.some(n=>{const f=items.find(x=>x.name===n);return f?!f.thumbnailLink&&String(f.mimeType||"").startsWith("image/"):!q.some(x=>x.name===n)}));
-  return `<div class="updphotos" data-k="${esc(names.join("\u0001"))}">${names.map(n=>{const f=items.find(x=>x.name===n),up=q.some(x=>x.name===n);
+  if(!names||!names.length)return "";const t=updTarget(p),key=t&&dkey(t),st=key&&driveState[key],keys=updKeys(p);
+  keys.forEach(([k,x])=>{if(!driveState[k])dsEnsure(k,x)});
+  const items=keys.flatMap(([k])=>(driveState[k]&&driveState[k].items)||[]),q=queueCache.filter(x=>keys.some(([,y])=>x.num===y.num&&(x.sub||"")===(y.sub||"")));names=photosNewest(names,items);
+  if(st&&st.status==="ready"&&keys.every(([k])=>driveState[k]&&driveState[k].status!=="loading"))updHeal(key,names.some(n=>{const f=items.find(x=>x.name===n);return f?!f.thumbnailLink&&String(f.mimeType||"").startsWith("image/"):!q.some(x=>x.name===n)}));
+  return `<div class="updphotos" data-k="${esc(names.join("\u0001"))}">${names.map(n=>{const hit=updFind(keys,n),f=hit&&hit.f,fk=hit?hit.k:key,up=q.some(x=>x.name===n);
     const img=(f&&f.thumbnailLink?`<img src="${esc(thumbUrl(f,240))}" referrerpolicy="no-referrer" alt="" draggable="false">`:`<span class="ext">${up?"↑":/\.(mp4|mov|m4v|3gp|webm|mkv)$/i.test(n)||isVideo(f)?"VIDEO":"IMG"}</span>`)+vidBadge(f);
-    return `<span class="updph"><button type="button" class="thumb" ${f?`data-updview="${esc(key)}|${esc(n)}|${esc(names.join("\u0001"))}"`:"disabled"} title="${esc(n)}${up?" (uploading)":""}">${img}</button>${removable?`<button type="button" class="updphx" data-updphx="${p}|${esc(n)}" aria-label="Remove ${esc(n)} from this update">×</button>`:""}</span>`}).join("")}</div>`;
+    return `<span class="updph"><button type="button" class="thumb" ${f?`data-updview="${esc(fk)}|${esc(n)}|${esc(names.join("\u0001"))}"`:"disabled"} title="${esc(n)}${up?" (uploading)":""}">${img}</button>${removable?`<button type="button" class="updphx" data-updphx="${p}|${esc(n)}" aria-label="Remove ${esc(n)} from this update">×</button>`:""}</span>`}).join("")}</div>`;
 }
 // A photo just uploaded has no thumbnail in Drive for a little while (and a list loaded before it arrived doesn't
 // have it at all): the folder is looked at again a few times until every photo on the update shows
@@ -6531,7 +6535,9 @@ updOn("click",e=>{const t=e.target;
   const add=t.closest("[data-updadd]");if(add){updOpen={p:add.dataset.updadd,id:null,draft:updNewId(),files:[],hrz:null};renderUpd(updOpen.p);return}
   const phx=t.closest("[data-updphx]");if(phx){const[p,n]=phx.dataset.updphx.split("|");if(updOpen&&updOpen.p===p){updOpen.files=(updOpen.files||[]).filter(x=>x!==n);renderUpd(p);updDirty(p,250)}return}
   const view=t.closest("[data-updview]");if(view){const[key,n,all]=view.dataset.updview.split("|"),st=driveState[key];if(!st)return;
-    const list=all.split("\u0001").map(x=>st.items.find(f=>f.name===x)).filter(Boolean);lbNum=key;openViewer(list,Math.max(0,list.findIndex(f=>f.name===n)));return}
+    // the update's other photos may be in its sibling moulds' folders (same work order)
+    const sib=Object.keys(driveState).filter(k=>k!==key&&k.split("/")[0]===key.split("/")[0]).map(k=>[k]),pool=[[key],...sib];
+    const list=all.split("\u0001").map(x=>{const h=updFind(pool,x);return h&&h.f}).filter(Boolean);lbNum=key;openViewer(list,Math.max(0,list.findIndex(f=>f.name===n)));return}
   const cancel=t.closest("[data-updcancel]");if(cancel){const p=cancel.dataset.updcancel;updOpen=null;renderUpd(p);updDirty(p,250);return}
   const ed=t.closest("[data-updedit]");if(ed){const[p,id]=ed.dataset.updedit.split("|"),u=updList(p).find(x=>x.id===id);updOpen={p,id,draft:"e"+id+Date.now().toString(36),files:[...((u&&u.files)||[])],hrz:u&&u.hrz?hrzClean(u.hrz):null};renderUpd(p);return}
   const del=t.closest("[data-upddel]");if(del){const key=del.dataset.upddel,[p,id]=key.split("|");
@@ -7948,25 +7954,45 @@ $("#lb-star").onclick=async()=>{const f=lbList[lbIdx];if(!f)return;const on=!f.s
   b.disabled=false;if(lbList[lbIdx]===f)lbStarBtn(f);renderAttViews()};
 
 // ---- Selecting several photos: long-press a photo (or tap Select), then tap more ----
-let sel={key:null,ids:new Set()},selDelArmed=false,lpTimer=null,lpFired=false,lpStart=null;
+let sel={key:null,ids:new Set()},selMoveAsk=false,selDelArmed=false,lpTimer=null,lpFired=false,lpStart=null;
 const selItems=()=>{const st=sel.key&&driveState[sel.key];return st&&st.items?st.items.filter(f=>sel.ids.has(f.id)):[]};
-function selStart(key,id){sel={key,ids:new Set(id?[id]:[])};selDelArmed=false;sharePrep=null;renderAttViews();if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}}
-function selEnd(){if(!sel.key)return;sel={key:null,ids:new Set()};selDelArmed=false;sharePrep=null;renderAttViews()}
+function selStart(key,id){sel={key,ids:new Set(id?[id]:[])};selDelArmed=false;selMoveAsk=false;sharePrep=null;renderAttViews();if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}}
+function selEnd(){if(!sel.key)return;sel={key:null,ids:new Set()};selDelArmed=false;selMoveAsk=false;sharePrep=null;renderAttViews()}
 function selToggle(id){if(sel.ids.has(id))sel.ids.delete(id);else sel.ids.add(id);selDelArmed=false;sharePrep=null;
   if(!sel.ids.size){selEnd();return}renderAttViews()}
 // which update list (main "f" or sub-job "b") a gallery folder belongs to, when it's the work order open in the form
-function selUpdP(num){if($("#v-log").hidden||!editingId)return null;const p=subPage?"b":"f",t=updTarget(p);return t&&dkey(t)===num?p:null}
+function selUpdP(num){if($("#v-log").hidden||!editingId)return null;const p=subPage?"b":"f";return updKeys(p).some(([k])=>k===num)?p:null}
+// on a sub-job with several moulds: the other moulds this folder's photos can move to
+function selMoveTools(num){if($("#v-log").hidden||!editingId)return [];const t=galleryTarget(),tools=galTools();
+  return t&&tools.length>1&&dkey(t)===num?tools.filter(id=>id!==galTool):[]}
 function selBar(num,imgs){
   if(sel.key!==num)return imgs.length>1?`<button type="button" class="linkish selgo" data-selstart="${esc(num)}">Select</button>`:"";
-  const n=sel.ids.size;
+  const n=sel.ids.size,mv=selMoveTools(num);
+  if(selMoveAsk&&mv.length&&n)return `<div class="selbar" role="toolbar" aria-label="Move selected photos"><span class="seln">Move ${n} to</span>${mv.map(id=>`<button type="button" class="selassign" data-selmoveto="${esc(id)}">${esc(mName(id))}</button>`).join("")}<button type="button" data-selmovex="1">Cancel</button></div>`;
   return `<div class="selbar" role="toolbar" aria-label="Selected photos"><button type="button" class="selx" data-selx="1" aria-label="Cancel selection">✕</button><span class="seln">${n}<span class="selw"> selected</span></span>`+
     `<button type="button" data-selall="${esc(num)}">${n===imgs.length?"None":"All"}</button>`+
     (num===INBOX_NUM?`<button type="button" class="selassign" data-selassign="1"${n?"":" disabled"}>Assign</button>`:"")+
     (selUpdP(num)?`<button type="button" class="selassign" data-seladdupd="1"${n?"":" disabled"}>Add to update</button>`:"")+
+    (mv.length?`<button type="button" data-selmove="1"${n?"":" disabled"}>Move to…</button>`:"")+
     (num===INBOX_NUM?"":(()=>{const allOn=n&&selItems().every(f=>f.starred);return `<button type="button" data-selstar="${allOn?0:1}"${n?"":" disabled"}>${allOn?"Unstar":"★ Star"}</button>`})())+
     `<button type="button" data-selshare="1"${n?"":" disabled"}>Share</button><button type="button" data-selsave="1"${n?"":" disabled"}>Save</button>`+
     `<button type="button" class="seldel${selDelArmed?" armed":""}" data-seldel="1"${n?"":" disabled"}>${selDelArmed?`Delete ${n}?`:"Delete"}</button></div>`;
 }
+// Moves the selected photos into another mould's folder of this sub-job (made if it isn't there yet). Names don't
+// change, so updates they're on still show them, and nothing is re-uploaded.
+async function selMoveGo(toId,btn){const list=selItems(),key=sel.key,st=driveState[key],t=galleryTarget();if(!list.length||!st||!t)return;
+  if(!hasToken()){connectDrive();return}
+  const from=st.stack&&st.stack[st.stack.length-1];if(!from||!from.id){toast("Couldn't find this folder in Drive");return}
+  document.querySelectorAll("[data-selmoveto],[data-selmovex]").forEach(b=>b.disabled=true);btn.textContent="Moving…";
+  let n=0,dest;
+  try{dest=await ensureFolder(t.num,t.label,subName(toId));
+    for(const f of list){try{const r=await driveFetch(DAPI+`files/${encodeURIComponent(f.id)}?addParents=${encodeURIComponent(dest.id)}&removeParents=${encodeURIComponent(from.id)}&supportsAllDrives=true&fields=id`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"});
+      if(r.ok){n++;st.items=st.items.filter(x=>x.id!==f.id)}}catch(e){}}}
+  catch(e){toast(e&&e.code==="needs_token"?"Reconnect Google Drive, then try again":"Couldn't move the photos: "+((e&&e.message)||e));selMoveAsk=false;renderAttViews();return}
+  const dk=dkey({...t,sub:subName(toId)});delete driveState[dk];if(typeof dcMem!=="undefined")dcMem.delete(dk); // the other mould's folder loads fresh
+  if(typeof dcMem!=="undefined")dcMem.delete(key);
+  toast(n===list.length?`Moved ${n} photo${n===1?"":"s"} to ${mName(toId)}`:`Moved ${n} of ${list.length}; the rest couldn't be moved`);
+  selEnd();renderFormDrive();updRefreshPhotos()}
 // Long-press detection on photo tiles (touch and mouse)
 document.addEventListener("pointerdown",e=>{const t=e.target.closest(".thumb[data-dview]");if(!t||e.button>0)return;
   lpFired=false;lpStart={x:e.clientX,y:e.clientY};clearTimeout(lpTimer);
@@ -7991,6 +8017,9 @@ document.addEventListener("click",async e=>{
   const ss=t.closest("[data-selstar]");if(ss){const list=selItems(),on=ss.dataset.selstar==="1";if(!list.length)return;ss.disabled=true;ss.textContent=on?"Starring…":"Unstarring…";
     try{const n=await setStar(list,on);toast(on?`Starred ${n||list.length} photo${(n||list.length)===1?"":"s"}`:`Removed the star from ${n||list.length} photo${(n||list.length)===1?"":"s"}`);selEnd()}
     catch(err){toast(err&&err.code==="needs_token"?"Reconnect Google Drive, then try again":"Couldn't star every photo");renderAttViews()}return}
+  if(t.closest("[data-selmove]")){selMoveAsk=true;renderAttViews();return}
+  if(t.closest("[data-selmovex]")){selMoveAsk=false;renderAttViews();return}
+  const mt=t.closest("[data-selmoveto]");if(mt){selMoveGo(mt.dataset.selmoveto,mt);return}
   if(t.closest("[data-seladdupd]")){const list=selItems(),p=selUpdP(sel.key);if(list.length&&p)openUpdPick(p,list.map(f=>f.name));return}
   const sh=t.closest("[data-selshare]");if(sh){const list=selItems();if(list.length>30){toast("Share up to 30 photos at a time");return}shareDriveFiles(list,sh);return}
   const sv=t.closest("[data-selsave]");if(sv){const list=selItems();sv.disabled=true;
@@ -8020,7 +8049,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.01-173";
+const APP_VERSION="2026.12.01-174";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
