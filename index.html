@@ -466,6 +466,18 @@ details.updhrz>summary{padding:10px 12px;font-size:14px}
 .hrzc.over .hrzol[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hrzkey i.k-over{background:var(--accent)}
 .hrzrot{padding:8px 10px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.wrcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0;background:#fff}
+.wrpic{display:block;width:100%;padding:0;border:0;background:#fff;cursor:zoom-in}.wrpic svg,.wrprev svg,.wrbigin svg{display:block;width:100%;height:auto}
+.wrbtns{display:flex;align-items:center;gap:16px;padding:8px 12px;background:var(--surface);border-top:1px solid var(--line)}.wrbtns b{flex:1;font-size:14px}
+.wrlay{flex-wrap:wrap}.wrcust,.wrfill{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-size:14px}
+.wrcust input,.wrfill input{width:70px}.wrfill select{flex:1;min-width:220px}
+.wrpins{display:flex;gap:14px;flex-wrap:wrap}.wrcol{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}
+.wrpin{display:grid;grid-template-columns:44px 74px 1fr;gap:6px;align-items:center}.wrpin b{font-family:var(--mono);text-align:right}
+.wrpin input,.wrpin select{min-height:38px;padding:4px 8px}
+.wrprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.wrbig{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.wrbigin{background:#fff;border-radius:10px;overflow:auto;max-width:100%;max-height:calc(100% - 70px);width:min(1500px,100%)}
+.wrbigbar{display:flex;gap:10px}
 .hrtog{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font:inherit;cursor:pointer;color:inherit;min-height:36px}
 .hrtog .chev{font-size:12px;color:var(--muted);transition:transform .15s}.hrtog[aria-expanded="false"] .chev{transform:rotate(-90deg)}
 .hrmore{display:inline-block;margin-top:6px}
@@ -2741,13 +2753,16 @@ function hrSpark(z){const vals=z.hs.map(x=>hrNum(x.z.h));if(!vals.length)return 
 let hrEdit=null,hrOpenZ=new Set(),hrFor=null;
 // the mould page's hot runner section folds down to its summary (remembered), so a long zone list doesn't push the history away
 let hrShut=false;try{hrShut=localStorage.getItem("hrShut")==="1"}catch(e){}
+// plug wiring diagrams live in wiring.js, loaded the first time they're needed
+function hrWireHtml(m){if(window.wireBlockHtml)return wireBlockHtml(m);lazy("wiring").then(()=>hrPlRender()).catch(()=>{});return ""}
+const hrPlugs=m=>(m.hr&&Array.isArray(m.hr.plugs))?m.hr.plugs:[];
 function renderHistHr(m){const el=$("#h-hr");if(!el)return;
   if(hrFor!==m.id){hrFor=m.id;hrEdit=null;hrOpenZ.clear()}
   if(isGen(m)){el.hidden=true;el.innerHTML="";return}
   if(hrEdit&&el.dataset.mode==="edit")return; // not while its details are being edited
   const hr=m.hr||{},zs=hrZones(m),rs=hrReadings(m);el.hidden=false;el.dataset.mode="";
   const pls=hrPlates(m);
-  if(!zs.length&&!hr.make&&!hr.notes&&!hr.idNo&&!pls.length&&!hrPlBusy[m.id]){el.innerHTML=`<div class="row"><span class="label" style="margin:0">Hot runner</span><span class="hrlinks"><button type="button" class="linkish" data-hredit="1">+ Add hot runner details</button><button type="button" class="linkish" data-hrpladd="1">+ Info plate photos</button></span></div>`;return}
+  if(!zs.length&&!hr.make&&!hr.notes&&!hr.idNo&&!pls.length&&!hrPlugs(m).length&&!hrPlBusy[m.id]){hrWireHtml(m);el.innerHTML=`<div class="row"><span class="label" style="margin:0">Hot runner</span><span class="hrlinks"><button type="button" class="linkish" data-hredit="1">+ Add hot runner details</button><button type="button" class="linkish" data-hrpladd="1">+ Info plate photos</button><button type="button" class="linkish" data-wredit="new">+ Plug wiring</button></span></div>`;return}
   const head=[hr.make,hr.tc?hr.tc+" type T/C":"",zs.length?zs.length+" zone"+(zs.length===1?"":"s"):""].filter(Boolean).join(" · ");
   const nflag=zs.filter(z=>z.flags.length).length;
   el.innerHTML=`<div class="row"><button type="button" class="hrtog" data-hrtog="1" aria-expanded="${!hrShut}" title="${hrShut?"Show":"Hide"} the zones"><span class="chev" aria-hidden="true">▾</span><span class="label" style="margin:0">Hot runner</span></button><button type="button" class="linkish" data-hredit="1">Edit details</button></div>
@@ -2758,7 +2773,7 @@ function renderHistHr(m){const el=$("#h-hr");if(!el)return;
       return `<div class="hrzrow${z.flags.length?" bad":""}"><button type="button" class="hrztop" data-hrz-open="${z.i}" aria-expanded="${open}"><span class="hrzn">Z${z.i+1}${z.label?` <small>${esc(z.label)}</small>`:""}</span>${hrSpark(z)}<span class="hrzv"><b>${z.last?esc(h):"–"}</b><small>${z.exp?`exp ${hrFmt(z.exp)} Ω`:""}${t?`${z.exp?" · ":""}T/C ${esc(t)}`:""}</small>${ir?`<small>Megger ${esc(ir)} MΩ</small>`:""}</span></button>
         ${z.flags.length?`<div class="hrzflags">${z.flags.map(f=>`<span>⚑ ${esc(f)}</span>`).join("")}</div>`:""}
         ${open?`<div class="hrzhist">${z.all.length?[...z.all].reverse().map(x=>`<div><span>${esc(fmtDate(x.date))}</span><span>${x.src.id?`<button type="button" class="linkish" data-hrz-go="${esc(x.src.id)}|${esc(x.src.sub||"")}">${esc(x.src.lab)}</button>`:esc(x.src.lab)}</span>${hrzMeterIn(x.z)?`<span>H ${esc(x.z.ho?"OL":hrFmt(hrNum(x.z.h)))}</span><span>T/C ${esc(x.z.to?"OL":hrFmt(hrNum(x.z.t)))}</span>`:""}${x.z.f?"<span>⚑</span>":""}${hrzMegIn(x.z)?`<span class="hrzmeg">Megger${x.iv?" "+esc(x.iv)+" V":""}: H ${esc(x.z.iho?"OL":x.z.ih||"–")} · T/C ${esc(x.z.ito?"OL":x.z.it||"–")} MΩ${x.z.fi?" ⚑":""}</span>`:""}</div>`).join(""):`<div class="small">No readings for this zone yet.</div>`}</div>`:""}</div>`}).join("")}</div>`:""}
-    ${hrShut?(zs.length||pls.length?`<button type="button" class="linkish hrmore" data-hrtog="1">Show ${[zs.length?`${zs.length} zone${zs.length===1?"":"s"}`:"",pls.length?"info plate photos":""].filter(Boolean).join(" and ")}${hr.notes?" and notes":""}</button>`:""):hrPlHtml(m)}`}
+    ${hrShut?(zs.length||pls.length||hrPlugs(m).length?`<button type="button" class="linkish hrmore" data-hrtog="1">Show ${[zs.length?`${zs.length} zone${zs.length===1?"":"s"}`:"",pls.length?"info plate photos":"",hrPlugs(m).length?"plug wiring":""].filter(Boolean).join(", ")}${hr.notes?" and notes":""}</button>`:""):hrPlHtml(m)+hrWireHtml(m)}`}
 function hrEditHtml(m){const hr=JSON.parse(JSON.stringify(m.hr||{})),zs=hr.zones||[];const n=zs.length||hrZones(m).length||1;
   const row=(z,i)=>`<div class="hreditz" data-i="${i}"><span class="hrzn">Z${i+1}</span><input class="hr-l" value="${esc(z.l||"")}" placeholder="Label" aria-label="Zone ${i+1} label" autocapitalize="characters"><input class="hr-v mono" value="${esc(z.v||"")}" inputmode="decimal" placeholder="V" aria-label="Zone ${i+1} volts"><input class="hr-w mono" value="${esc(z.w||"")}" inputmode="decimal" placeholder="W" aria-label="Zone ${i+1} watts"><span class="hr-x small">${hrExp(z)?"≈ "+hrFmt(hrExp(z))+" Ω":""}</span></div>`;
   return `<div class="row"><span class="label" style="margin:0">Hot runner details</span></div>
@@ -8124,7 +8139,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.04-178";
+const APP_VERSION="2026.12.05-179";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){

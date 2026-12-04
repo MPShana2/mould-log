@@ -1,9 +1,9 @@
 // GT Hub service worker: lets the app open offline and install as an app.
-const VERSION="mould-log-v201";
+const VERSION="mould-log-v202";
 const LIBS="mould-log-libs"; // Firebase and fonts: kept across app versions (their addresses change when they do)
 const THUMBS="gt-thumbs";    // small copies of Drive photo thumbnails, kept across app versions for offline use
 const THUMB_MAX=15000; // thumbnails (about 30 KB each): room for completed jobs too
-const SHELL=["./","index.html","report.js","diarium.js","config.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/favicon.svg","icons/favicon-32.png","icons/apple-touch-icon.png","icons/badge-96.png"];
+const SHELL=["./","index.html","report.js","wiring.js","diarium.js","config.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/favicon.svg","icons/favicon-32.png","icons/apple-touch-icon.png","icons/badge-96.png"];
 // Each release changes VERSION, so the browser installs this worker afresh and it downloads the new app files here
 // (bypassing the browser's HTTP cache). Opening the app then never waits on the network.
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
