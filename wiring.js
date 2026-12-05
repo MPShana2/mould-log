@@ -103,15 +103,29 @@ function svgFace(plug,cols,pins,zl,sub){
     cells.forEach(([t,c],ci)=>{o.push(`<text x="${x+12}" y="${yy+30}" font-size="20" font-weight="${ci<2?800:700}" fill="${c}">${xe(t||"–")}</text>`);x+=cs[ci][1]})});
   key(o,W,H-48,pins);o.push(`</svg>`);return o.join("")}
 
+// all of a mould's plugs on one sheet: two across (one if there's only one), each in its own frame
+function wireSheet(m){const ps=plugsOf(m),zl=zlOf(m);if(!ps.length)return "";
+  const svgs=ps.map(p=>wireSvg(p,zl,subOf(m,p))),dims=svgs.map(t=>{const w=+(/width="([\d.]+)"/.exec(t)||[])[1],h=+(/height="([\d.]+)"/.exec(t)||[])[1];return [w,h]});
+  if(ps.length===1)return svgs[0];
+  const G=40,HEAD=130,cw=Math.max(...dims.map(d=>d[0])),cols=2,W=cols*cw+(cols+1)*G,o=[];let y=HEAD,parts=[];
+  for(let i=0;i<ps.length;i+=cols){const row=dims.slice(i,i+cols),rh=Math.max(...row.map(d=>d[1]));
+    row.forEach(([w,h],j)=>{const x=G+j*(cw+G);parts.push(`<rect x="${x-2}" y="${y-2}" width="${cw+4}" height="${rh+4}" rx="18" fill="#fff" stroke="#c9c9ce" stroke-width="3"/>`);
+      parts.push(svgs[i+j].replace(/^<svg [^>]*>/,`<svg x="${x+(cw-w)/2}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`))});y+=rh+G}
+  const H=y;o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="${W}" height="${H}" fill="#eef0f3"/>`);
+  o.push(`<text x="${G}" y="76" font-size="46" font-weight="800" fill="${INK}">${xe(mlabel(m))} · plug wiring</text><text x="${W-G}" y="76" text-anchor="end" font-size="26" fill="${MUT}">${ps.length} plugs</text>`);
+  o.push(parts.join(""),`</svg>`);return o.join("")}
+
 // ---------- in the mould page's hot runner section
 const zlOf=m=>{const zs=hrZones(m);return z=>((zs[z-1]||{}).label)||""};
 const plugsOf=m=>(m.hr&&Array.isArray(m.hr.plugs))?m.hr.plugs:[];
 const subOf=(m,p)=>{const zs=[...new Set(Object.values(p.pins||{}).filter(x=>x&&x.z).map(x=>x.z))].sort((a,b)=>a-b),n=wireOrder(p.lay).length;
   return [mlabel(m),n+"-pin",zs.length?(zs.length===1?"zone "+zs[0]:`zones ${zs[0]}–${zs[zs.length-1]}`):""].filter(Boolean).join(" · ")};
-window.wireBlockHtml=function(m){const ps=plugsOf(m),zl=zlOf(m);
+// one picture of every plug (tap to zoom), then each plug's name to edit it
+window.wireBlockHtml=function(m){const ps=plugsOf(m);
   return `<div class="field hrwire" style="margin:10px 0 0"><span class="label">Plug wiring</span>
-    ${ps.map((p,i)=>`<div class="wrcard"><button type="button" class="wrpic" data-wrview="${i}" aria-label="Open ${xe(p.name||"plug")} wiring large">${wireSvg(p,zl,subOf(m,p))}</button>
-      <div class="wrbtns"><b>${xe(p.name||"Plug")}</b><button type="button" class="linkish" data-wredit="${i}">Edit</button><button type="button" class="linkish" data-wrpng="${i}">Save picture</button></div></div>`).join("")}
+    ${ps.length?`<div class="wrcard"><button type="button" class="wrpic" data-wrview="1" aria-label="Open the plug wiring large">${wireSheet(m)}</button>
+      <div class="wrbtns"><b>${ps.length===1?"1 plug":ps.length+" plugs"} · tap to zoom</b><button type="button" class="linkish" data-wrpng="1">Save picture</button></div></div>
+    <div class="wrlist">${ps.map((p,i)=>`<button type="button" class="wrli" data-wredit="${i}"><b>${xe(p.name||"Plug")}</b><span>${xe(subOf(m,p).split(" · ").slice(1).join(" · "))}</span><i>Edit</i></button>`).join("")}</div>`:""}
     <button type="button" class="btn ghost" data-wredit="new">+ Add plug wiring</button></div>`};
 
 // editor (in place of the section while it's open)
@@ -145,22 +159,33 @@ function tidy(p){const ok=new Set(wireOrder(p.lay)),pins={};for(const [k,v] of O
   return {name:String(p.name||"").trim()||"Plug",lay:{c:cr?cr.length:cl(p.lay.c,1,6,2),r:cr?Math.max(...cr):cl(p.lay.r,1,40,8),...(cr?{cr}:{}),lb:p.lay.lb==="abc"?"abc":"num"},pins}}
 
 // a picture to keep, print or add to the info plate photos
-async function png(svg){const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
-  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});const c=document.createElement("canvas");c.width=img.naturalWidth*2;c.height=img.naturalHeight*2;
+async function png(svg,k){k=k||2;const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url});const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
   const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   return await new Promise(r=>c.toBlob(r,"image/png"))}
-function viewLarge(m,i){const p=plugsOf(m)[i];if(!p)return;const o=document.createElement("div");o.className="wrbig";
-  o.innerHTML=`<div class="wrbigin">${wireSvg(p,zlOf(m),subOf(m,p))}</div><div class="wrbigbar"><button type="button" class="btn" data-wrpng="${i}">Save picture</button><button type="button" class="btn ghost" data-wrx="1">Close</button></div>`;
-  document.body.appendChild(o);o.addEventListener("click",async e=>{if(e.target.closest("[data-wrpng]")){await savePng(m,i);return}if(e.target.closest("[data-wrx]")||e.target===o)o.remove()})}
-async function savePng(m,i){const p=plugsOf(m)[i];if(!p)return;try{const b=await png(wireSvg(p,zlOf(m),subOf(m,p))),a=document.createElement("a");
-  a.href=URL.createObjectURL(b);a.download=`${mlabel(m)} - ${p.name||"plug"} wiring.png`.replace(/[\\/:*?"<>|]/g,"-");document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+// full screen: the drawing stays sharp at any zoom. Phones pinch; on a computer, the wheel or − / + (double-click: zoom in there)
+function viewLarge(m){if(!plugsOf(m).length)return;const o=document.createElement("div");o.className="wrbig";let z=1;
+  o.innerHTML=`<div class="wrbigin"><div class="wrzoom">${wireSheet(m)}</div></div><div class="wrbigbar"><button type="button" class="btn ghost" data-wrz="-1" aria-label="Zoom out">−</button><button type="button" class="btn ghost" data-wrz="0">Fit</button><button type="button" class="btn ghost" data-wrz="1" aria-label="Zoom in">+</button><button type="button" class="btn" data-wrpng="1">Save picture</button><button type="button" class="btn ghost" data-wrx="1">Close</button></div>`;
+  document.body.appendChild(o);const box=o.querySelector(".wrbigin"),zz=o.querySelector(".wrzoom");
+  const zoom=(nz,cx,cy)=>{nz=Math.max(1,Math.min(6,nz));const r=box.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
+    const fx=(box.scrollLeft+cx-r.left)/(zz.offsetWidth||1),fy=(box.scrollTop+cy-r.top)/(zz.offsetHeight||1);z=nz;zz.style.width=(z*100)+"%";
+    box.scrollLeft=fx*zz.offsetWidth-(cx-r.left);box.scrollTop=fy*zz.offsetHeight-(cy-r.top)};
+  box.addEventListener("wheel",e=>{e.preventDefault();zoom(z*Math.exp(-Math.sign(e.deltaY)*Math.min(Math.abs(e.deltaY),100)/250),e.clientX,e.clientY)},{passive:false});
+  box.addEventListener("dblclick",e=>{e.preventDefault();zoom(z>1.5?1:3,e.clientX,e.clientY)});
+  const shut=()=>{o.remove();document.removeEventListener("keydown",key)},key=e=>{if(e.key==="Escape")shut()};document.addEventListener("keydown",key);
+  o.addEventListener("click",async e=>{const b=e.target.closest("[data-wrz]");if(b){const d=+b.dataset.wrz;zoom(d?z*(d>0?1.5:1/1.5):1);return}
+    if(e.target.closest("[data-wrpng]")){await savePng(m);return}if(e.target.closest("[data-wrx]")||e.target===o)shut()})}
+// the picture: every plug, sharp enough to zoom into (up to 3× the drawing, kept within what phones can make)
+async function savePng(m){if(!plugsOf(m).length)return;try{const svg=wireSheet(m),w=+(/width="([\d.]+)"/.exec(svg)||[])[1]||1500,h=+(/height="([\d.]+)"/.exec(svg)||[])[1]||1000;
+  const k=Math.max(1,Math.min(3,9000/w,9000/h,Math.sqrt(60e6/(w*h)))),b=await png(svg,k),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=`${mlabel(m)} - plug wiring.png`.replace(/[\\/:*?"<>|]/g,"-");document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   catch(e){toast("Couldn't make the picture")}}
 
 const el=$("#h-hr");
 el.addEventListener("click",async e=>{const m=moulds.find(x=>x.id===current);if(!m)return;const t=e.target;
   const ed=t.closest("[data-wredit]");if(ed){e.stopPropagation();open(m,ed.dataset.wredit);return}
-  const vw=t.closest("[data-wrview]");if(vw){viewLarge(m,+vw.dataset.wrview);return}
-  const pg=t.closest("[data-wrpng]");if(pg){savePng(m,+pg.dataset.wrpng);return}
+  if(t.closest("[data-wrview]")){viewLarge(m);return}
+  if(t.closest("[data-wrpng]")){savePng(m);return}
   if(!draft)return;
   const ly=t.closest("[data-wrlay]");if(ly){const f=LAYS.find(l=>l[0]===ly.dataset.wrlay);if(f[2]){draft.lay={...f[2]};draft.custom=false}else draft.custom=true;
     redraw(m,true);if(!f[2]){const c=$("#wr-c");if(c)c.focus()}return}

@@ -475,9 +475,12 @@ details.updhrz>summary{padding:10px 12px;font-size:14px}
 .wrpin{display:grid;grid-template-columns:44px 74px 1fr;gap:6px;align-items:center}.wrpin b{font-family:var(--mono);text-align:right}
 .wrpin input,.wrpin select{min-height:38px;padding:4px 8px}
 .wrprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
-.wrbig{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
-.wrbigin{background:#fff;border-radius:10px;overflow:auto;max-width:100%;max-height:calc(100% - 70px);width:min(1500px,100%)}
-.wrbigbar{display:flex;gap:10px}
+.wrbig{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}
+.wrbigin{flex:1;min-height:0;background:#eef0f3;border-radius:10px;overflow:auto;touch-action:pan-x pan-y pinch-zoom}.wrzoom{width:100%}.wrzoom svg{display:block;width:100%;height:auto}
+.wrbigbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.wrbigbar .btn.ghost{color:#fff;border-color:rgba(255,255,255,.4)}
+.wrlist{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
+.wrli{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.wrli b{font-size:14px}.wrli span{flex:1;font-size:12.5px;color:var(--muted)}.wrli i{font-style:normal;font-size:13px;color:var(--accent);text-decoration:underline}
 .hrtog{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 0;font:inherit;cursor:pointer;color:inherit;min-height:36px}
 .hrtog .chev{font-size:12px;color:var(--muted);transition:transform .15s}.hrtog[aria-expanded="false"] .chev{transform:rotate(-90deg)}
 .hrmore{display:inline-block;margin-top:6px}
@@ -8139,7 +8142,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.05-180";
+const APP_VERSION="2026.12.05-181";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
