@@ -105,7 +105,7 @@ function svgFace(plug,cols,pins,zl,sub){
 
 // all of a mould's plugs on one sheet: two across (one if there's only one), each in its own frame
 function wireSheet(m){const ps=plugsOf(m),zl=zlOf(m);if(!ps.length)return "";
-  const svgs=ps.map(p=>wireSvg(p,zl,subOf(m,p))),dims=svgs.map(t=>{const w=+(/width="([\d.]+)"/.exec(t)||[])[1],h=+(/height="([\d.]+)"/.exec(t)||[])[1];return [w,h]});
+  const svgs=ps.map(p=>{const q=shown(m,p);return wireSvg(q,zl,subOf(m,q))}),dims=svgs.map(t=>{const w=+(/width="([\d.]+)"/.exec(t)||[])[1],h=+(/height="([\d.]+)"/.exec(t)||[])[1];return [w,h]});
   if(ps.length===1)return svgs[0];
   const G=40,HEAD=130,cw=Math.max(...dims.map(d=>d[0])),cols=2,W=cols*cw+(cols+1)*G,o=[];let y=HEAD,parts=[];
   for(let i=0;i<ps.length;i+=cols){const row=dims.slice(i,i+cols),rh=Math.max(...row.map(d=>d[1]));
@@ -118,6 +118,10 @@ function wireSheet(m){const ps=plugsOf(m),zl=zlOf(m);if(!ps.length)return "";
 // ---------- in the mould page's hot runner section
 const zlOf=m=>{const zs=hrZones(m);return z=>((zs[z-1]||{}).label)||""};
 const plugsOf=m=>(m.hr&&Array.isArray(m.hr.plugs))?m.hr.plugs:[];
+// what's drawn: zones past the mould's own zone count (e.g. a 24-pin plug's last few on a 37-zone mould) are left off,
+// so only what's connected shows. The pin set-up itself is kept as it is.
+const nzOf=m=>hrZones(m).length;
+function shown(m,p){const nz=nzOf(m);if(!nz)return p;const pins={};for(const [k,v] of Object.entries(p.pins||{}))if(!(v&&v.z&&v.z>nz))pins[k]=v;return {...p,pins}}
 const subOf=(m,p)=>{const zs=[...new Set(Object.values(p.pins||{}).filter(x=>x&&x.z).map(x=>x.z))].sort((a,b)=>a-b),n=wireOrder(p.lay).length;
   return [mlabel(m),n+"-pin",zs.length?(zs.length===1?"zone "+zs[0]:`zones ${zs[0]}–${zs[zs.length-1]}`):""].filter(Boolean).join(" · ")};
 // one picture of every plug (tap to zoom), then each plug's name to edit it
@@ -125,7 +129,7 @@ window.wireBlockHtml=function(m){const ps=plugsOf(m);
   return `<div class="field hrwire" style="margin:10px 0 0"><span class="label">Plug wiring</span>
     ${ps.length?`<div class="wrcard"><button type="button" class="wrpic" data-wrview="1" aria-label="Open the plug wiring large">${wireSheet(m)}</button>
       <div class="wrbtns"><b>${ps.length===1?"1 plug":ps.length+" plugs"} · tap to zoom</b><button type="button" class="linkish" data-wrpng="1">Save picture</button></div></div>
-    <div class="wrlist">${ps.map((p,i)=>`<button type="button" class="wrli" data-wredit="${i}"><b>${xe(p.name||"Plug")}</b><span>${xe(subOf(m,p).split(" · ").slice(1).join(" · "))}</span><i>Edit</i></button>`).join("")}</div>`:""}
+    <div class="wrlist">${ps.map((p,i)=>`<button type="button" class="wrli" data-wredit="${i}"><b>${xe(p.name||"Plug")}</b><span>${xe(subOf(m,shown(m,p)).split(" · ").slice(1).join(" · "))}</span><i>Edit</i></button>`).join("")}</div>`:""}
     <button type="button" class="btn ghost" data-wredit="new">+ Add plug wiring</button></div>`};
 
 // editor (in place of the section while it's open)
@@ -144,12 +148,15 @@ function editHtml(m){const p=draft,cols=wireCols(p.lay),pre=p.custom?"custom":pr
     <div class="field"><span class="label">Pins</span><div class="wrpins">${cols.map((col,j)=>`<div class="wrcol">${col.map(k=>{const v=(p.pins||{})[k]||{};
       return `<div class="wrpin" data-wrk="${xe(k)}"><b>${xe(k)}</b><input class="wr-z" type="number" min="1" max="99" inputmode="numeric" value="${v.z||""}" placeholder="zone" aria-label="Pin ${xe(k)} zone">
         <select class="wr-r" aria-label="Pin ${xe(k)} use"><option value="">–</option>${Object.entries(ROLE).map(([r,[t]])=>`<option value="${r}"${v.r===r?" selected":""}>${r==="e"?"Earth":t}</option>`).join("")}</select></div>`}).join("")}</div>`).join("")}</div></div>
-    <div class="field"><span class="label">Preview</span><div class="wrprev" id="wr-prev">${wireSvg(p,zlOf(m),subOf(m,p))}</div></div>
+    <div class="field"><span class="label">Preview</span>${offNote(m,p)}<div class="wrprev" id="wr-prev">${wireSvg(shown(m,p),zlOf(m),subOf(m,shown(m,p)))}</div></div>
     <div class="attbtns" style="margin:4px 0 0"><button type="button" class="btn" data-wrsave="1">Save</button><button type="button" class="btn ghost" data-wrcancel="1">Cancel</button>${dIdx!=="new"?`<button type="button" class="btn ghost danger" data-wrdel="1">Remove plug</button>`:""}</div>`}
 function open(m,i){draft=i==="new"?{name:"",lay:{c:2,r:12,lb:"num"},pins:{}}:JSON.parse(JSON.stringify(plugsOf(m)[+i]||{}));dIdx=i;if(!draft.lay)draft.lay={c:2,r:12,lb:"num"};if(!draft.pins)draft.pins={};
   hrEdit={wire:i};const el=$("#h-hr");el.dataset.mode="edit";el.innerHTML=editHtml(m)}
 function redraw(m,full){const el=$("#h-hr");if(full){const sy=window.scrollY;el.innerHTML=editHtml(m);window.scrollTo(0,sy);return}
-  const pv=$("#wr-prev");if(pv)pv.innerHTML=wireSvg(draft,zlOf(m),subOf(m,draft))}
+  const pv=$("#wr-prev");if(pv){const q=shown(m,draft);pv.innerHTML=wireSvg(q,zlOf(m),subOf(m,q));const n=$("#wr-off");if(n)n.outerHTML=offNote(m,draft);else if(offNote(m,draft))pv.insertAdjacentHTML("beforebegin",offNote(m,draft))}}
+// says which zones aren't drawn, and why
+function offNote(m,p){const nz=nzOf(m),off=[...new Set(Object.values(p.pins||{}).filter(v=>v&&v.z&&nz&&v.z>nz).map(v=>v.z))].sort((a,b)=>a-b);
+  return off.length?`<div class="hint" id="wr-off">Not drawn: zone${off.length===1?"":"s"} ${off.length>2?off[0]+"–"+off[off.length-1]:off.join(" and ")}, past this mould's ${nz} zones (add zones in its hot runner details to show them).</div>`:`<span id="wr-off" hidden></span>`}
 function close(m){draft=null;dIdx=null;hrEdit=null;$("#h-hr").dataset.mode="";renderHistHr(m)}
 async function save(m,list,msg){try{await db.collection("moulds").doc(m.id).update({"hr.plugs":list,updatedAt:new Date().toISOString()});toast(msg);close(m)}
   catch(err){toast("Couldn't save: "+((err&&err.message)||err))}}
