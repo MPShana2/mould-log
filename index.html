@@ -1901,6 +1901,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
           <div class="field"><label class="label" for="e-mat">Material</label><input id="e-mat" placeholder="e.g. PP"></div>
         </div>
         <div class="field"><label class="label" for="e-comp">Company</label><input id="e-comp" list="complist" placeholder="Who the mould belongs to or runs for"></div>
+        <div class="field"><span class="label">From the maker's plate</span>
+          <div class="grid2">
+            <div class="field"><label class="label" for="e-maker">Maker</label><input id="e-maker" list="makerlist" placeholder="e.g. JN Mould (Taizhou Huangyan Jinnuo)"><datalist id="makerlist"></datalist></div>
+            <div class="field"><label class="label" for="e-mno">Mould no.</label><input id="e-mno" class="mono" autocapitalize="characters" spellcheck="false" placeholder="e.g. JN2606619"></div>
+          </div>
+          <div class="field"><label class="label" for="e-size">Size (mm)</label><input id="e-size" placeholder="e.g. 940 × 740 × 625"></div>
+          <div class="grid2">
+            <div class="field"><label class="label" for="e-wt">Weight (kg)</label><input id="e-wt" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 2910"></div>
+            <div class="field"><label class="label" for="e-made">Date made</label><input id="e-made" type="month"></div>
+          </div></div>
         <div class="field"><span class="label">Date stamps</span>
           <div id="e-ds" class="dsedit"></div>
           <button type="button" class="addmould" id="e-dsadd">+ Add a date stamp</button>
@@ -3619,7 +3629,7 @@ function renderCombo(){
   // joining a group: any mould not already in a group, nor the group's own mould
   const skip=comboMode==="extra"?new Set([$("#f-mould").value,...extraIds])
     :comboMode==="join"?new Set([boxActive,...Object.values(formJoined).flat(),...(curTabsNow().includes($("#f-mould").value)?[]:[$("#f-mould").value])]):new Set();
-  const rank=m=>{const sc=searchScore([mlabel(m),m.part,m.area,mAlias(m)].join(" "),ql);return !sc?-1:sc*2+(mlabel(m).toLowerCase().startsWith(ql)?1:0)};
+  const rank=m=>{const sc=searchScore([mlabel(m),m.part,m.area,mAlias(m),m.mouldNo,m.maker].join(" "),ql);return !sc?-1:sc*2+(mlabel(m).toLowerCase().startsWith(ql)?1:0)};
   const hits=moulds.filter(m=>!skip.has(m.id)&&(!ql||rank(m)>=0))
     .sort((a,b)=>ql?rank(b)-rank(a):0).slice(0,8);
   const exact=moulds.some(m=>mlabel(m).toLowerCase()===ql);
@@ -3820,9 +3830,15 @@ $("#histhead").addEventListener("click",async e=>{const m=moulds.find(x=>x.id===
     mpArmed=null;const ph={...(m.photos||{})};delete ph[k];
     // the photo stays in Drive ("_Mould photos"); it's only taken off the mould
     try{await db.collection("moulds").doc(m.id).update({photos:ph,updatedAt:new Date().toISOString()});toast("Photo removed from the mould (it's still in Drive)")}catch(err){toast("Couldn't remove: "+(err.message||err.code))}}});
+// "940X740X625MM", "940 x 740 x 625" → "940 × 740 × 625"
+const mSizeTidy=v=>String(v||"").trim().replace(/\s*mm\s*$/i,"").replace(/\s*[x×*]\s*/gi," × ");
+const fmtKg=w=>{const n=+w;return !(n>0)?"":n>=1000?`${n.toLocaleString()} kg (${parseFloat((n/1000).toFixed(2))} t)`:`${n} kg`};
+const fmtMade=v=>{const [y,mo]=String(v||"").split("-");return mo?new Date(+y,+mo-1,1).toLocaleDateString(undefined,{month:"short",year:"numeric"}):(y||"")};
 function openMouldEdit(){
   const m=moulds.find(x=>x.id===current);if(!m)return;const gen=isGen(m);
-  $("#e-name").value=mlabel(m);$("#e-alias").value=(m.aliases||[]).join(", ");$("#e-part").value=m.part||"";$("#e-cav").value=m.cavities||"";$("#e-mat").value=m.material||"";$("#e-comp").value=m.company||"";$("#complist").innerHTML=companies().map(c=>`<option value="${esc(c)}">`).join("");$("#e-area").value=m.area||"";
+  $("#e-name").value=mlabel(m);$("#e-alias").value=(m.aliases||[]).join(", ");$("#e-part").value=m.part||"";$("#e-cav").value=m.cavities||"";$("#e-mat").value=m.material||"";$("#e-comp").value=m.company||"";
+  $("#e-maker").value=m.maker||"";$("#e-mno").value=m.mouldNo||"";$("#e-size").value=m.size||"";$("#e-wt").value=m.weight||"";$("#e-made").value=m.made||"";
+  $("#makerlist").innerHTML=[...new Set(moulds.map(x=>x.maker).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join("");$("#complist").innerHTML=companies().map(c=>`<option value="${esc(c)}">`).join("");$("#e-area").value=m.area||"";
   segSet("#e-kind",kindOf(m));editKindFields();dsEditRender(m.dateStamps||[]);
   $("#e-ccomp").value=m.company||"";$("#e-gcomp").value=m.company||"";$("#e-ccontact").value=m.contact||"";$("#e-cphone").value=m.phone||"";$("#e-cemail").value=m.email||"";$("#e-caddr").value=m.address||"";setTimeout(growAll,0);
   resetMouldDel();
@@ -3874,7 +3890,8 @@ $("#mouldedit").addEventListener("submit",async e=>{
   const name=$("#e-name").value.trim();if(!name){toast("Enter a name");return}
   if(moulds.some(x=>x.id!==m.id&&mlabel(x).toLowerCase()===name.toLowerCase())){toast(name+" is already used by another mould or job");return}
   const k=segVal("#e-kind")||kindOf(m),was=kindOf(m);
-  const patch=k==="client"?{name,company:$("#e-ccomp").value.trim(),contact:$("#e-ccontact").value.trim(),phone:$("#e-cphone").value.trim(),email:$("#e-cemail").value.trim(),address:$("#e-caddr").value.trim()}:k==="generic"?{name,area:$("#e-area").value.trim(),company:$("#e-gcomp").value.trim()}:{name,part:$("#e-part").value.trim(),cavities:$("#e-cav").value.trim(),material:$("#e-mat").value.trim(),company:$("#e-comp").value.trim()};
+  const patch=k==="client"?{name,company:$("#e-ccomp").value.trim(),contact:$("#e-ccontact").value.trim(),phone:$("#e-cphone").value.trim(),email:$("#e-cemail").value.trim(),address:$("#e-caddr").value.trim()}:k==="generic"?{name,area:$("#e-area").value.trim(),company:$("#e-gcomp").value.trim()}:{name,part:$("#e-part").value.trim(),cavities:$("#e-cav").value.trim(),material:$("#e-mat").value.trim(),company:$("#e-comp").value.trim(),
+    maker:$("#e-maker").value.trim(),mouldNo:$("#e-mno").value.trim().toUpperCase(),size:mSizeTidy($("#e-size").value),weight:$("#e-wt").value.trim(),made:$("#e-made").value};
   patch.kind=k==="mould"?"":k;
   if(k==="mould")patch.dateStamps=dsEditRead();
   patch.aliases=[...new Set($("#e-alias").value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean))].slice(0,20);
@@ -3898,7 +3915,7 @@ function renderHist(){
   $("#histhead").innerHTML=`<div class="row"><div><div style="font-family:var(--display);font-size:22px;font-weight:700">${esc(mlabel(m))}</div><div style="color:var(--muted)">${isClient(m)?"Client work"+(m.company?" · "+esc(m.company):""):isGen(m)?"General job"+(m.area?" · "+esc(m.area):"")+(m.company?" · "+esc(m.company):""):esc(m.part||"No part recorded")}</div></div><span class="stpill ${s.open?"st-Inprogress":s.count?"st-Complete":"none"}">${s.open?s.open+" open job"+(s.open===1?"":"s"):s.count?"All complete":"No jobs"}</span></div>
    <div style="margin-top:10px"><button type="button" class="btn ghost" id="meditbtn">Edit details</button></div>
    <div class="facts">${isClient(m)?`<div><span>Client</span><b>${esc(m.company||"—")}</b></div><div><span>Contact</span><b>${esc(m.contact||"—")}</b></div><div><span>Phone</span><b>${m.phone?`<a href="${esc(telHref(m.phone))}">${esc(m.phone)}</a>`:"—"}</b></div>${m.email?`<div><span>Email</span><b><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></b></div>`:""}${m.address?`<div class="wide"><span>Address</span><b>${esc(m.address)}</b></div>`:""}<div><span>Entries</span><b>${s.count}</b></div><div><span>Last job</span><b>${s.last?fmtDate(s.last.date):"—"}</b></div>`:isGen(m)?`<div><span>Area</span><b>${esc(m.area||"—")}</b></div>${m.company?`<div><span>Company</span><b>${esc(m.company)}</b></div>`:""}<div><span>Entries</span><b>${s.count}</b></div><div><span>Last job</span><b>${s.last?fmtDate(s.last.date):"—"}</b></div>`:
-   `${m.company?`<div><span>Company</span><b>${esc(m.company)}</b></div>`:""}<div><span>Cavities</span><b>${esc(m.cavities||"—")}</b></div><div><span>Material</span><b>${esc(m.material||"—")}</b></div><div><span>Entries</span><b>${s.count}</b></div>
+   `${m.company?`<div><span>Company</span><b>${esc(m.company)}</b></div>`:""}<div><span>Cavities</span><b>${esc(m.cavities||"—")}</b></div><div><span>Material</span><b>${esc(m.material||"—")}</b></div>${m.maker?`<div><span>Maker</span><b>${esc(m.maker)}</b></div>`:""}${m.mouldNo?`<div><span>Mould no.</span><b class="mono">${esc(m.mouldNo)}</b></div>`:""}${m.size?`<div><span>Size</span><b>${esc(m.size)} mm</b></div>`:""}${fmtKg(m.weight)?`<div><span>Weight</span><b>${esc(fmtKg(m.weight))}</b></div>`:""}${m.made?`<div><span>Made</span><b>${esc(fmtMade(m.made))}</b></div>`:""}<div><span>Entries</span><b>${s.count}</b></div>
    <div><span>Latest shots</span><b>${fmtNum(s.shots)}</b></div><div><span>Last job</span><b>${s.last?fmtDate(s.last.date):"—"}</b></div>${(m.dateStamps||[]).length?`<div class="wide"><span>Date stamps</span><b class="dsfacts">${m.dateStamps.map(dsChip).join("")}</b></div>`:""}`}</div>`;
   $("#histhead").insertAdjacentHTML("beforeend",mpHtml(m));
   const all=logsFor(m.id),ml=all.filter(l=>histTagHit(l,m.id));
@@ -5563,7 +5580,7 @@ $("#pe-chips").addEventListener("click",e=>{const b=e.target.closest("[data-perm
 // Mould picker: type to see matching moulds and general jobs
 let peItems=[],peIdx=-1;
 function peRender(){const inp=$("#pe-mq"),list=$("#pe-mlist"),q=inp.value.trim().toLowerCase();
-  const rank=m=>{const sc=searchScore([mlabel(m),m.part,m.area,m.company,mAlias(m)].join(" "),q);return !sc?-1:sc*2+(mlabel(m).toLowerCase().startsWith(q)?1:0)};
+  const rank=m=>{const sc=searchScore([mlabel(m),m.part,m.area,m.company,mAlias(m),m.mouldNo,m.maker].join(" "),q);return !sc?-1:sc*2+(mlabel(m).toLowerCase().startsWith(q)?1:0)};
   peItems=moulds.filter(m=>!procMoulds.includes(m.id)&&(!q||rank(m)>=0)).sort((a,b)=>q?rank(b)-rank(a):0).slice(0,q?10:40);
   if(peIdx>=peItems.length)peIdx=-1;
   list.innerHTML=peItems.length?peItems.map((m,i)=>`<div class="opt" role="option" id="peo-${i}" data-i="${i}" aria-selected="${i===peIdx}"><span class="on">${esc(mlabel(m))}${(m.part||m.area)?` <span class="os">· ${esc(m.part||m.area)}</span>`:""}</span><span class="ok">${kindShort(m)}</span></div>`).join(""):`<div class="opt muted">No matching mould or job.</div>`;
@@ -7201,7 +7218,7 @@ function srLocal(q){const words=searchWords(q),qn=normWo(q),R={wo:[],upd:[],file
         R.upd.push({sc,date:u.date,l,sub:sub?id:null,wo:sub?subLabel(l,id):(l.wo||""),tool:m?[mlabel(m),...joinedOf(l,id).map(mName)].join(" + "):(l.mouldName||jobTool(l)),text:u.text})}}}
   for(const n of inbox){const sc=n.text?hit(n.text):0;if(sc)R.upd.push({sc,date:n.date||"",inbox:true,wo:"",tool:"Unassigned update",text:n.text})}
   for(const m of moulds)for(const u of updClean(m.updates)){const sc=u.text?hit(u.text):0;if(sc)R.upd.push({sc,date:u.date,mould:m,wo:"",tool:mlabel(m),text:u.text})}
-  for(const m of moulds){const f=[["Part",m.part],["Material",m.material],["Area",m.area],["Company",m.company],["Contact",m.contact],["Phone",m.phone],["Email",m.email],["Address",m.address],["Also called",(m.aliases||[]).join(", ")],["Hot runner",m.hr&&m.hr.make],["Hot runner ID no.",m.hr&&m.hr.idNo]];
+  for(const m of moulds){const f=[["Part",m.part],["Material",m.material],["Mould no.",m.mouldNo],["Maker",m.maker],["Area",m.area],["Company",m.company],["Contact",m.contact],["Phone",m.phone],["Email",m.email],["Address",m.address],["Also called",(m.aliases||[]).join(", ")],["Hot runner",m.hr&&m.hr.make],["Hot runner ID no.",m.hr&&m.hr.idNo]];
     const sc=hit([mlabel(m),m.number,...f.map(x=>x[1]||"")].join(" "));if(sc)R.moulds.push({sc,m,why:srBest(f,words)})}
   for(const L of todoLists){if(L.title&&hit(L.title)&&!(L.items||[]).some(i=>i.text&&hit(i.text)))R.other.push({sc:hit(L.title),kind:"todo",title:"To-do list",text:L.title,list:L.id});
     for(const it of (L.items||[])){const sc=it.text?hit(it.text):0;if(sc)R.other.push({sc,kind:"todo",title:L.title||"To-do list",text:it.text,done:it.done,list:L.id})}}
@@ -8142,7 +8159,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.05-182";
+const APP_VERSION="2026.12.10-183";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
