@@ -173,13 +173,19 @@ async function png(svg,k){k=k||2;const img=new Image(),url=URL.createObjectURL(n
 // full screen: the drawing stays sharp at any zoom. Phones pinch; on a computer, the wheel or − / + (double-click: zoom in there)
 function viewLarge(m){if(!plugsOf(m).length)return;const o=document.createElement("div");o.className="wrbig";let z=1;
   o.innerHTML=`<div class="wrbigin"><div class="wrzoom">${wireSheet(m)}</div></div><div class="wrbigbar"><button type="button" class="btn ghost" data-wrz="-1" aria-label="Zoom out">−</button><button type="button" class="btn ghost" data-wrz="0">Fit</button><button type="button" class="btn ghost" data-wrz="1" aria-label="Zoom in">+</button><button type="button" class="btn" data-wrpng="1">Save picture</button><button type="button" class="btn ghost" data-wrx="1">Close</button></div>`;
-  document.body.appendChild(o);const box=o.querySelector(".wrbigin"),zz=o.querySelector(".wrzoom");
+  // the phone's Back (swipe or button) closes it, like the photo viewer
+  document.body.appendChild(o);document.documentElement.classList.add("lbopen");try{history.pushState({ml:"wrbig"},"")}catch(_){}
+  const box=o.querySelector(".wrbigin"),zz=o.querySelector(".wrzoom");
   const zoom=(nz,cx,cy)=>{nz=Math.max(1,Math.min(6,nz));const r=box.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
     const fx=(box.scrollLeft+cx-r.left)/(zz.offsetWidth||1),fy=(box.scrollTop+cy-r.top)/(zz.offsetHeight||1);z=nz;zz.style.width=(z*100)+"%";
     box.scrollLeft=fx*zz.offsetWidth-(cx-r.left);box.scrollTop=fy*zz.offsetHeight-(cy-r.top)};
   box.addEventListener("wheel",e=>{e.preventDefault();zoom(z*Math.exp(-Math.sign(e.deltaY)*Math.min(Math.abs(e.deltaY),100)/250),e.clientX,e.clientY)},{passive:false});
   box.addEventListener("dblclick",e=>{e.preventDefault();zoom(z>1.5?1:3,e.clientX,e.clientY)});
-  const shut=()=>{o.remove();document.removeEventListener("keydown",key)},key=e=>{if(e.key==="Escape")shut()};document.addEventListener("keydown",key);
+  const shut=fromBack=>{if(!o.isConnected)return;o.remove();document.removeEventListener("keydown",key);window.wireBigClose=null;
+      if(!document.querySelector(".wrbig"))document.documentElement.classList.remove("lbopen");
+      // closed with a button: take its history step back out too
+      if(fromBack!==true){try{if(history.state&&history.state.ml==="wrbig"){skipPop++;history.back()}}catch(_){}}},
+    key=e=>{if(e.key==="Escape")shut()};document.addEventListener("keydown",key);window.wireBigClose=shut;
   o.addEventListener("click",async e=>{const b=e.target.closest("[data-wrz]");if(b){const d=+b.dataset.wrz;zoom(d?z*(d>0?1.5:1/1.5):1);return}
     if(e.target.closest("[data-wrpng]")){await savePng(m);return}if(e.target.closest("[data-wrx]")||e.target===o)shut()})}
 // the picture: every plug, sharp enough to zoom into (up to 3× the drawing, kept within what phones can make)
