@@ -3183,7 +3183,7 @@ async function openShare(){
   const cur=currentView();if(!PAGES.includes(cur))pageReturn=cur==="log"?"open":cur;
   await goTab("share");renderShareList();
 }
-function addDays(d,n){const t=new Date(d+"T00:00:00");t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)}
+function addDays(d,n){const t=new Date(d+"T00:00:00");t.setDate(t.getDate()+n);return isoDay(t)} // (local date: toISOString would give UTC, a day early in Sydney)
 function renderShareList(){
   const q=$("#sharesearch").value.trim(),qn=normWo(q),dates=shareFiles.map(x=>x.date).filter(Boolean);
   const hits=d=>{if(!d.start)return 0;const a=addDays(d.start,-1),b=addDays(d.end||today(),1);return dates.filter(x=>x>=a&&x<=b).length};
@@ -4677,7 +4677,7 @@ let pickTarget=null, uploading=0, driveRoot=null, currentUser=null;
 let shares=[],shareT=0;
 const shareLive=s=>s&&!s.revoked&&!(s.expires&&Date.parse(s.expires)<Date.now());
 function shareKick(){clearTimeout(shareT);if(!shares.some(shareLive))return;shareT=setTimeout(async()=>{if(!currentUser||!loaded.l)return shareKick();try{await lazy("report");await shareSyncAll()}catch(e){}},2500)}
-function renderShareList(){const el=$("#acct-shares");if(!el)return;const act=shares.filter(shareLive).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+function renderShareLinks(){const el=$("#acct-shares");if(!el)return;const act=shares.filter(shareLive).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   el.hidden=!act.length;if(!act.length){el.innerHTML="";return}
   el.innerHTML=`<span class="label" style="margin:0">Shared work orders</span>`+act.map(s=>`<div class="row" style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span>${esc(s.label||("#"+(s.wo||"")))}<br><small class="small">Link works until ${esc(fmtDate(String(s.expires||"").slice(0,10)))}</small></span><button type="button" class="linkish danger" data-shstop="${esc(s.id)}">Stop sharing</button></div>`).join("")}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-shstop]");if(!b)return;
@@ -5722,7 +5722,7 @@ async function ensureServiceProc(){
     if(doc&&doc.exists&&!(doc.metadata&&doc.metadata.fromCache))return;
     const s=await db.doc("settings/app").get();const d=s&&s.exists?s.data():{};if(d&&d.serviceSeeded)return;
     await addServiceProc();
-    await db.doc("settings/app").set({...(d||{}),serviceSeeded:true});
+    await db.doc("settings/app").set({serviceSeeded:true},{merge:true});
   }catch(e){serviceSeedTried=false}
 }
 window.addEventListener("online",()=>ensureServiceProc());
@@ -7584,7 +7584,7 @@ document.addEventListener("click",e=>{const t=e.target;
 aiSumBtns();
 
 // Reports (PDF / Word) live in report.js and load the first time Export is tapped
-$("#sharewo").onclick=async()=>{await flushSave();const b=$("#sharewo");b.disabled=true;try{await lazy("report");openShare()}catch(err){toast(err.message)}finally{b.disabled=false}};
+$("#sharewo").onclick=async()=>{await flushSave();const b=$("#sharewo");b.disabled=true;try{await lazy("report");openShareLink()}catch(err){toast(err.message)}finally{b.disabled=false}};
 $("#exportrpt").onclick=async()=>{await flushSave();const b=$("#exportrpt");b.disabled=true;try{await lazy("report");openReport()}catch(err){toast(err.message)}finally{b.disabled=false}};
 // ---------- Changing a work order's number ----------
 // The new number is checked against other work orders, work hours follow automatically, and the Drive
@@ -8155,12 +8155,12 @@ function renderDriveSettings(){
 $("#driveform").addEventListener("submit",async e=>{
   e.preventDefault();if(!db){toast("Saving isn't available in this view");return}
   const id=parseFolderId($("#d-link").value);if(!id){toast("Paste a Google Drive folder link");return}
-  try{await db.doc("settings/drive").set({rootId:id,rootName:$("#d-name").value.trim()||"Work Orders",updatedAt:new Date().toISOString()});
+  try{await db.doc("settings/drive").set({rootId:id,rootName:$("#d-name").value.trim()||"Work Orders",updatedAt:new Date().toISOString()},{merge:true});
     $("#d-link").value="";$("#d-name").value="";toast("Drive folder saved")}
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.12-185";
+const APP_VERSION="2026.12.13-186";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
@@ -8198,7 +8198,7 @@ function startData(){
   unsubs.push(db.collection("procedures").onSnapshot(s=>{procedures=s.docs.map(d=>({id:d.id,...d.data()}));renderProcLists();renderProc();renderList();ensureServiceProc()},e=>dataError(e)));
   unsubs.push(db.collection("hours").onSnapshot(s=>{hoursList=s.docs.map(d=>({id:d.id,...d.data()}));renderHours();renderFormHours();shareKick()},e=>dataError(e)));
   unsubs.push(db.collection("inventory").onSnapshot(s=>{inventory=s.docs.map(d=>({id:d.id,...d.data()}));loaded.inv=true;renderInv();plStockRefresh();renderInvBadge();if(!$("#v-hist").hidden)renderHistParts();if(!$("#invsheet").hidden&&ivEdit)ivUsed()},e=>dataError(e)));
-  unsubs.push(db.collection("shares").onSnapshot(s=>{shares=s.docs.map(d=>({id:d.id,...d.data()}));shareKick();renderShareList()},e=>dataError(e)));
+  unsubs.push(db.collection("shares").onSnapshot(s=>{shares=s.docs.map(d=>({id:d.id,...d.data()}));shareKick();renderShareLinks()},e=>dataError(e)));
   unsubs.push(db.collection("resources").onSnapshot(s=>{resources=s.docs.map(d=>({id:d.id,...d.data()}));renderRes();renderResView()},e=>dataError(e)));
   unsubs.push(db.collection("inbox").onSnapshot(s=>{inbox=s.docs.map(d=>({id:d.id,...d.data()}));renderInbox();calRefresh()},e=>dataError(e)));
   unsubs.push(db.collection("todolists").onSnapshot(s=>{todoLists=s.docs.map(d=>({id:d.id,...d.data()}));renderTodo()},e=>dataError(e)));
@@ -8330,7 +8330,7 @@ async function autoBackup(force){
     const old=all.filter(x=>x.id!==up.id).sort((a,b)=>String(b.name).localeCompare(String(a.name))||String(b.createdTime).localeCompare(String(a.createdTime))).slice(AUTO_BK_KEEP-1);
     for(const x of old){try{await dPatch(x.id,"",{trashed:true})}catch(e){}}
     autoBk={at:new Date().toISOString(),name,folderId:f.id,size:blob.size};
-    await db.doc("settings/app").set({...d,autoBackup:autoBk});
+    await db.doc("settings/app").set({autoBackup:autoBk},{merge:true});
     if(force)toast("Backed up to Drive › "+BK_FOLDER);
     return true;
   }catch(err){if(force)toast("Couldn't back up to Drive: "+((err&&err.message)||err.code||"error"));return false}
@@ -8677,7 +8677,7 @@ else{
     onSnapshot:(n,e)=>F.onSnapshot(q,s=>n({docs:s.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()})),size:s.size,empty:s.empty,metadata:s.metadata}),e)
   });
   const wrapDoc=ref=>({id:ref.id,path:ref.path,
-    set:d=>settle(F.setDoc(ref,d)),
+    set:(d,o)=>settle(o?F.setDoc(ref,d,o):F.setDoc(ref,d)),
     update:d=>settle(F.updateDoc(ref,d)),
     delete:()=>settle(F.deleteDoc(ref)),
     get:async()=>snapDoc(await F.getDoc(ref)),

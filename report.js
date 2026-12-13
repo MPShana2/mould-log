@@ -634,7 +634,7 @@ async function shPhotos(){const l=logs.find(x=>x.id===(shFor&&shFor.id));if(!l)r
   if(!hasToken()){const ok=typeof srvRenew==="function"?await srvRenew():false;if(!ok){h.textContent="Connect Google Drive to choose photos.";return}}
   h.textContent="Checking the Drive folder…";let v;try{v=await rptListing(l,shScopeId())}catch(e){h.textContent="Couldn't reach Google Drive";return}
   h.textContent="Tap photos and videos to show them. The photos are also the ones chosen for this work order's reports. Ones on an update show under it.";rptPickRender(l,v,$("#sh-pick"),shScopeId())}
-function openShare(){
+function openShareLink(){ // (not openShare: that's sharing photos into GT Hub)
   if(!editingId){toast("Save the work order first");return}
   const l=logs.find(x=>x.id===editingId);if(!l)return;
   if(!woNum(l.wo)){toast("Give the work order a number first");return}
