@@ -7,12 +7,13 @@
 (function(){
 const HTR="#c62828",TC="#1565c0",EAR="#2e7d32",INK="#1d1d1f",MUT="#6b6b70";
 const ROLE={h:["HTR",HTR],p:["T/C +",TC],n:["T/C −",TC],e:["EARTH",EAR]};
-const LAYS=[["5","5-pin",{c:1,r:5,lb:"num"}],["16","16-pin (2 × 8)",{c:2,r:8,lb:"num"}],["24","24-pin (2 × 12)",{c:2,r:12,lb:"num"}],
+const LAYS=[["5","5-pin (square)",{c:1,r:5,lb:"num"}],["16","16-pin (2 × 8)",{c:2,r:8,lb:"num"}],["24","24-pin (2 × 12)",{c:2,r:12,lb:"num"}],
   ["abc8","A / B / C × 8",{c:3,r:8,lb:"abc"}],["pow25","25-pin power (A 9 · B 7 · C 9)",{c:3,r:9,cr:[9,7,9],lb:"abc"}],["custom","Other",null]];
 const FILLS=[["seq4","Each zone in turn: heater, heater, T/C +, T/C −"],["tcpair","T/C plug: zone n is + in the first column, − beside it"],
   ["htrpair","Heater plug: zone n is the pin in the first column and the one beside it"],["seqtc","Each zone in turn: T/C +, T/C −"],
   ["seqhtr","Each zone in turn: heater, heater"],
-  ["pow25","25-pin power, 12 zones: pairs down A, B, C (A1-2 … C7-8), zone 12 on A9 + C9"],["clear","Clear all pins"]];
+  ["pow25","25-pin power, 12 zones: pairs down A, B, C (A1-2 … C7-8), zone 12 on A9 + C9"],
+  ["sq5","5-pin single zone: heater 1 & 4, T/C + 2, T/C − 3"],["clear","Clear all pins"]];
 const xe=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cl=(v,a,b,d)=>{v=Math.round(+v);return v>=a&&v<=b?v:d};
 
@@ -25,6 +26,7 @@ const wireOrder=lay=>wireCols(lay).flat();
 function wireFill(plug,how,z0){z0=cl(z0,1,99,1);const cols=wireCols(plug.lay),pins={};
   const put=(k,z,r)=>{if(k)pins[k]={z,r}};
   if(how==="clear"){plug.pins={};return}
+  if(how==="sq5"){put("1",z0,"h");put("4",z0,"h");put("2",z0,"p");put("3",z0,"n");plug.pins=pins;return}
   if(how==="pow25"){const pairs=[["A1","A2"],["A3","A4"],["A5","A6"],["A7","A8"],["B1","B2"],["B3","B4"],["B5","B6"],["C1","C2"],["C3","C4"],["C5","C6"],["C7","C8"],["A9","C9"]];
     const have=new Set(wireOrder(plug.lay));pairs.forEach((pr,i)=>pr.forEach(k=>{if(have.has(k))put(k,z0+i,"h")}));plug.pins=pins;return}
   if(how==="seq4"||how==="seqtc"||how==="seqhtr"){const o=wireOrder(plug.lay),roles=how==="seq4"?["h","h","p","n"]:how==="seqtc"?["p","n"]:["h","h"];
@@ -35,7 +37,48 @@ function wireFill(plug,how,z0){z0=cl(z0,1,99,1);const cols=wireCols(plug.lay),pi
 
 // ---------- the drawing (SVG). zl(z): the zone's label from the mould's hot runner zones
 function wireSvg(plug,zl,sub){const cols=wireCols(plug.lay),pins=plug.pins||{};
-  return cols.length<=2?svgWires(plug,cols,pins,zl,sub):svgFace(plug,cols,pins,zl,sub)}
+  return isSq5(plug.lay)?svgSq5(plug,pins,zl,sub):cols.length<=2?svgWires(plug,cols,pins,zl,sub):svgFace(plug,cols,pins,zl,sub)}
+// a 5-pin plug's pins sit in a square, not a line: 1 top left, 4 top right, 2 bottom left, 3 bottom right, 5 above the middle
+const isSq5=lay=>!!lay&&+lay.c===1&&+lay.r===5&&!(Array.isArray(lay.cr)&&lay.cr.length)&&lay.lb!=="abc";
+function svgSq5(plug,pins,zl,sub){
+  const W=1500,H=990,cx=W/2+110,cy=560,d=110,o=[],P={"1":[cx-d,cy-d],"4":[cx+d,cy-d],"2":[cx-d,cy+d],"3":[cx+d,cy+d],"5":[cx,cy-d-85]};
+  const bx0=cx-200,bx1=cx+200,by0=cy-d-150,by1=cy+d+75;
+  o.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif">`);head(o,W,plug,sub);
+  o.push(`<rect x="${bx0}" y="${by0}" width="${bx1-bx0}" height="${by1-by0}" rx="34" fill="#f4f4f6" stroke="${INK}" stroke-width="4"/><rect x="${bx0+10}" y="${by0+10}" width="${bx1-bx0-20}" height="${by1-by0-20}" rx="26" fill="none" stroke="${INK}" stroke-width="1.5"/>`);
+  const pin=k=>pins[k]||null,pair=(a,b)=>{const x=pin(a),y=pin(b);if(!x||!y||!x.z||x.z!==y.z)return null;
+    if(x.r==="h"&&y.r==="h")return "h";if((x.r==="p"&&y.r==="n")||(x.r==="n"&&y.r==="p"))return "t";return null};
+  const done=new Set(),wl=(pts,c)=>o.push(`<polyline points="${pts.map(v=>v.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`);
+  const txt=(x,y,t,c,a="middle",sz=22)=>o.push(`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" font-weight="700" fill="${c}">${xe(t)}</text>`);
+  // a pair across the top or bottom: wires out to a lane above / below the plug, heater as a zigzag, T/C meeting at a junction
+  const across=(a,b,kind,up)=>{const [x1,y1]=P[a],[x2]=P[b],lane=up?by0-70:by1+70,s=up?-1:1;done.add(a);done.add(b);
+    if(kind==="h"){wl([[x1,y1-s*-0],[x1,lane],[cx-60,lane]],HTR);wl([[x2,y1],[x2,lane],[cx+60,lane]],HTR);
+      const z=[[cx-60,lane]];for(let t=1;t<6;t++)z.push([cx-60+120*t/6,lane+(t%2?14:-14)]);z.push([cx+60,lane]);wl(z,HTR);txt(cx,lane+s*38+(up?0:8),"HTR",HTR)}
+    else{const jy=lane+s*50;for(const k of [a,b]){const [x,y]=P[k],r=pin(k).r;wl([[x,y],[x,lane],[cx,jy]],TC);txt(x+(x<cx?-24:24),lane+(up?-6:24),r==="p"?"+":"−",TC,"middle",26)}
+      o.push(`<circle cx="${cx}" cy="${jy}" r="7" fill="${TC}"/>`);txt(cx,jy+s*30+(up?0:8),"T/C",TC)}};
+  // a pair down the left or right: out to a lane beside the plug
+  const down=(a,b,kind,left)=>{const [x1,y1]=P[a],[,y2]=P[b],lane=left?bx0-70:bx1+70,s=left?-1:1;done.add(a);done.add(b);
+    if(kind==="h"){wl([[x1,y1],[lane,y1],[lane,(y1+y2)/2-60]],HTR);wl([[x1,y2],[lane,y2],[lane,(y1+y2)/2+60]],HTR);
+      const z=[[lane,(y1+y2)/2-60]];for(let t=1;t<6;t++)z.push([lane+(t%2?14:-14),(y1+y2)/2-60+120*t/6]);z.push([lane,(y1+y2)/2+60]);wl(z,HTR);txt(lane+s*30,(y1+y2)/2+8,"HTR",HTR,left?"end":"start")}
+    else{const jx=lane+s*50,jy=(y1+y2)/2;for(const k of [a,b]){const [,y]=P[k],r=pin(k).r;wl([[x1,y],[lane,y],[jx,jy]],TC);txt(lane-s*28,y-10,r==="p"?"+":"−",TC,"middle",26)}
+      o.push(`<circle cx="${jx}" cy="${jy}" r="7" fill="${TC}"/>`);txt(jx+s*18,jy+8,"T/C",TC,left?"end":"start")}};
+  const t14=pair("1","4"),t23=pair("2","3");if(t14)across("1","4",t14,true);if(t23)across("2","3",t23,false);
+  if(!done.has("1")&&!done.has("2")){const k=pair("1","2");if(k)down("1","2",k,true)}
+  if(!done.has("4")&&!done.has("3")){const k=pair("4","3");if(k)down("4","3",k,false)}
+  // anything else on its own: a short lead with what it is
+  for(const k of ["1","2","3","4","5"]){const p=pin(k);if(done.has(k)||!p||!ROLE[p.r])continue;const [t,c]=ROLE[p.r],[x,y]=P[k];
+    if(k==="5"){if(done.has("1")&&done.has("4")){o.push(`<rect x="${x-62}" y="${y+24}" width="124" height="34" rx="9" fill="${c}"/>`);txt(x,y+48,(p.z?"Z"+p.z+" ":"")+(p.r==="e"?"EARTH":t),"#fff","middle",19);continue} // under it, clear of the heater loop
+      o.push(`<line x1="${x}" y1="${y-11}" x2="${x}" y2="${by0-40}" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`);txt(x,by0-52,(p.z?"Z"+p.z+" ":"")+t,c);continue}
+    const left=x<cx,ex=left?bx0-120:bx1+120;o.push(`<line x1="${x}" y1="${y}" x2="${ex}" y2="${y}" stroke="${c}" stroke-width="5" stroke-linecap="round"/><circle cx="${ex}" cy="${y}" r="6" fill="${c}"/>`);
+    txt(ex+(left?-14:14),y+8,(p.z?"Z"+p.z+" ":"")+t,c,left?"end":"start")}
+  // the pins on top of the leads, numbered as on the plug
+  for(const [k,[x,y]] of Object.entries(P)){o.push(`<circle cx="${x}" cy="${y}" r="14" fill="#fff" stroke="${INK}" stroke-width="3"/>`);
+    const right=k==="4"||k==="3"||k==="5";txt(x+(right?24:-24),y-16,k,INK,right?"start":"end",24)} // (numbers sit up off the leads)
+  // the zone(s) this plug carries
+  const zs=[...new Set(Object.values(pins).filter(v=>v&&v.z).map(v=>v.z))].sort((a,b)=>a-b),zx=cx-560;
+  zs.forEach((z,i)=>{const lab=zl(z)||"",zy=cy-((zs.length-1)*70)+i*140,bh=lab?124:70;
+    o.push(`<rect x="${zx-95}" y="${zy-bh/2}" width="190" height="${bh}" rx="16" fill="#fff" stroke="${INK}" stroke-width="3"/>`);
+    if(lab){txt(zx,zy-bh/2+40,"ZONE "+z,MUT,"middle",24);txt(zx,zy+bh/2-22,lab,INK,"middle",lab.length>7?32:42)}else txt(zx,zy+12,"ZONE "+z,INK,"middle",34)});
+  key(o,W,H-48,pins);o.push(`</svg>`);return o.join("")}
 
 function head(o,W,plug,sub){
   o.push(`<rect width="${W}" height="100%" fill="#fff"/>`);
@@ -142,7 +185,7 @@ function editHtml(m){const p=draft,cols=wireCols(p.lay),pre=p.custom?"custom":pr
     <div class="field"><span class="label">Pin layout</span><div class="seg wrlay" role="group" aria-label="Pin layout">${LAYS.map(([k,t])=>`<button type="button" data-wrlay="${k}" aria-pressed="${k===pre}">${t}</button>`).join("")}</div>
       ${pre==="custom"?`<div class="wrcust"><label>Columns <input id="wr-c" type="number" min="1" max="6" inputmode="numeric" value="${p.lay.c}"></label><label>Pins per column <input id="wr-r" inputmode="numeric" value="${crKey(p.lay)||p.lay.r}" title="One number, or each column's own, e.g. 9,7,9"></label>
         <label>Numbering <select id="wr-lb"><option value="num"${p.lay.lb!=="abc"?" selected":""}>1, 2, 3… down each column</option><option value="abc"${p.lay.lb==="abc"?" selected":""}>A1… B1… (lettered columns)</option></select></label></div>`:""}</div>
-    <div class="field"><span class="label">Quick fill</span><div class="wrfill"><select id="wr-fill">${FILLS.map(([k,t])=>`<option value="${k}">${t}</option>`).join("")}</select>
+    <div class="field"><span class="label">Quick fill</span><div class="wrfill"><select id="wr-fill">${FILLS.map(([k,t])=>`<option value="${k}"${(isSq5(p.lay)?k==="sq5":pre==="pow25"?k==="pow25":false)?" selected":""}>${t}</option>`).join("")}</select>
       <label>first zone <input id="wr-z0" type="number" min="1" max="99" inputmode="numeric" value="1"></label><button type="button" class="btn ghost" data-wrfill="1">Fill</button></div>
       <div class="hint">Fills every pin; change any pin below after. This mould has ${nz} zone${nz===1?"":"s"}${hrZones(m).some(z=>z.label)?"; their labels are drawn in":""}.</div></div>
     <div class="field"><span class="label">Pins</span><div class="wrpins">${cols.map((col,j)=>`<div class="wrcol">${col.map(k=>{const v=(p.pins||{})[k]||{};
