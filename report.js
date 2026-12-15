@@ -205,7 +205,7 @@ function buildPdf(R,photos,logo){
   let tx=M;if(logo){img(logo,M,18,48,48);tx=M+62}
   const org=winBytes(R.org||"GT Hub");txt(org,tx,40,"B",16,"ffffff");
   txt(winBytes(R.kind||"Mould maintenance report"),tx,58,"",9.5,"f0a21c");
-  const when=winBytes("Created "+R.created.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}));
+  const when=winBytes("Created "+R.created.toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"}));
   txt(when,PW-M-pdfW(when,"",9),40,"",9,"c9c5bd");
   const by=winBytes("GT Hub");txt(by,PW-M-pdfW(by,"",9),55,"",9,"8f8a82");
   y=87+34;
@@ -405,7 +405,7 @@ function buildDocx(R,photos,logo){
   const pillRun=s=>{const [fg,bg]=RPT_ST[s]||RPT_ST.Pending;return run(" "+s+" ",{b:true,sz:9,color:fg.toUpperCase(),shd:bg.toUpperCase()})};
   const body=[];
   // Header band: logo, organisation, date
-  const created=R.created.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+  const created=R.created.toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"});
   body.push(tbl([1100,5338,3200],[`<w:tr><w:trPr><w:trHeight w:val="1150"/></w:trPr>`+
     tc(1100,P(logo?pic(logo,Math.round(.62*914400),Math.round(.62*914400)):"",{}),{shd:"1C1C1C",v:"center"})+
     tc(5338,P(run(R.org||"GT Hub",{b:true,sz:16,color:"FFFFFF"}),{after:20})+P(run("Mould maintenance report",{sz:9.5,color:"F0A21C"})),{shd:"1C1C1C",v:"center"})+
