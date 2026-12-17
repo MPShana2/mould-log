@@ -215,14 +215,19 @@ async function png(svg,k){k=k||2;const img=new Image(),url=URL.createObjectURL(n
   return await new Promise(r=>c.toBlob(r,"image/png"))}
 // full screen: the drawing stays sharp at any zoom. Phones pinch; on a computer, the wheel or − / + (double-click: zoom in there)
 function viewLarge(m){if(!plugsOf(m).length)return;const o=document.createElement("div");o.className="wrbig";let z=1;
-  o.innerHTML=`<div class="wrbigin"><div class="wrzoom">${wireSheet(m)}</div></div><div class="wrbigbar"><button type="button" class="btn ghost" data-wrz="-1" aria-label="Zoom out">−</button><button type="button" class="btn ghost" data-wrz="0">Fit</button><button type="button" class="btn ghost" data-wrz="1" aria-label="Zoom in">+</button><button type="button" class="btn" data-wrpng="1">Save picture</button><button type="button" class="btn ghost" data-wrx="1">Close</button></div>`;
+  o.innerHTML=`<div class="wrbigin"><div class="wrzoom">${wireSheet(m)}</div></div><div class="wrbigbar"><span class="wrhint">Drag to move · Ctrl + wheel to zoom</span><button type="button" class="btn ghost" data-wrz="-1" aria-label="Zoom out">−</button><button type="button" class="btn ghost" data-wrz="0">Fit</button><button type="button" class="btn ghost" data-wrz="1" aria-label="Zoom in">+</button><button type="button" class="btn" data-wrpng="1">Save picture</button><button type="button" class="btn ghost" data-wrx="1">Close</button></div>`;
   // the phone's Back (swipe or button) closes it, like the photo viewer
   document.body.appendChild(o);document.documentElement.classList.add("lbopen");try{history.pushState({ml:"wrbig"},"")}catch(_){}
   const box=o.querySelector(".wrbigin"),zz=o.querySelector(".wrzoom");
   const zoom=(nz,cx,cy)=>{nz=Math.max(1,Math.min(6,nz));const r=box.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
     const fx=(box.scrollLeft+cx-r.left)/(zz.offsetWidth||1),fy=(box.scrollTop+cy-r.top)/(zz.offsetHeight||1);z=nz;zz.style.width=(z*100)+"%";
     box.scrollLeft=fx*zz.offsetWidth-(cx-r.left);box.scrollTop=fy*zz.offsetHeight-(cy-r.top)};
-  box.addEventListener("wheel",e=>{e.preventDefault();zoom(z*Math.exp(-Math.sign(e.deltaY)*Math.min(Math.abs(e.deltaY),100)/250),e.clientX,e.clientY)},{passive:false});
+  // mouse (a computer, or a phone on DeX): the wheel scrolls (Shift: sideways), Ctrl + wheel zooms, dragging moves the picture
+  box.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(z*Math.exp(-Math.sign(e.deltaY)*Math.min(Math.abs(e.deltaY),100)/250),e.clientX,e.clientY)},{passive:false});
+  let drag=null;
+  box.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;e.preventDefault();drag={x:e.clientX,y:e.clientY,l:box.scrollLeft,t:box.scrollTop,moved:false};box.classList.add("dragging");try{box.setPointerCapture(e.pointerId)}catch(_){}});
+  box.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;box.scrollLeft=drag.l-dx;box.scrollTop=drag.t-dy});
+  const endDrag=()=>{if(drag){drag=null;box.classList.remove("dragging")}};box.addEventListener("pointerup",endDrag);box.addEventListener("pointercancel",endDrag);
   box.addEventListener("dblclick",e=>{e.preventDefault();zoom(z>1.5?1:3,e.clientX,e.clientY)});
   const shut=fromBack=>{if(!o.isConnected)return;o.remove();document.removeEventListener("keydown",key);window.wireBigClose=null;
       if(!document.querySelector(".wrbig"))document.documentElement.classList.remove("lbopen");

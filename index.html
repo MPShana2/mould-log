@@ -476,7 +476,9 @@ details.updhrz>summary{padding:10px 12px;font-size:14px}
 .wrpin input,.wrpin select{min-height:38px;padding:4px 8px}
 .wrprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .wrbig{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px}
-.wrbigin{flex:1;min-height:0;background:#eef0f3;border-radius:10px;overflow:auto;touch-action:pan-x pan-y pinch-zoom}.wrzoom{width:100%}.wrzoom svg{display:block;width:100%;height:auto}
+.wrbigin{flex:1;min-height:0;background:#eef0f3;border-radius:10px;overflow:auto;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+@media (pointer:fine),(any-pointer:fine){.wrbigin{cursor:grab}.wrbigin.dragging{cursor:grabbing}}
+.wrhint{display:none;align-self:center;color:rgba(255,255,255,.75);font-size:13px;margin-right:6px}@media (any-pointer:fine){.wrhint{display:inline}}.wrzoom{width:100%}.wrzoom svg{display:block;width:100%;height:auto}
 .wrbigbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.wrbigbar .btn.ghost{color:#fff;border-color:rgba(255,255,255,.4)}
 .wrlist{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
 .wrli{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
@@ -8162,7 +8164,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.16-188";
+const APP_VERSION="2026.12.17-189";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
