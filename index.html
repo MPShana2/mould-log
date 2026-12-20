@@ -480,6 +480,11 @@ details.updhrz>summary{padding:10px 12px;font-size:14px}
 @media (pointer:fine),(any-pointer:fine){.wrbigin{cursor:grab}.wrbigin.dragging{cursor:grabbing}}
 .wrhint{display:none;align-self:center;color:rgba(255,255,255,.75);font-size:13px;margin-right:6px}@media (any-pointer:fine){.wrhint{display:inline}}.wrzoom{width:100%}.wrzoom svg{display:block;width:100%;height:auto}
 .wrbigbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.wrbigbar .btn.ghost{color:#fff;border-color:rgba(255,255,255,.4)}
+.wimap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px}.wimap label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.witable{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:10px}.witable table{border-collapse:collapse;width:100%;font-size:13px}
+.witable th{position:sticky;top:0;background:var(--surface);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.witable td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.witable td:nth-child(3){min-width:200px}.witable tr.skip td{opacity:.45}
+.witable .warn{color:#b26a00}.witable small{color:var(--muted)}
 .wrlist{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
 .wrli{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:44px}
 .wrli b{font-size:14px}.wrli span{flex:1;font-size:12.5px;color:var(--muted)}.wrli i{font-style:normal;font-size:13px;color:var(--accent);text-decoration:underline}
@@ -1585,7 +1590,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
   <!-- ALL JOBS -->
   <section id="v-all" class="stackcol" hidden>
-    <div class="row"><div><h2>All work orders</h2><span class="sub" id="allcount"></span></div><button class="btn ghost" id="newjob2" type="button">+ New job</button></div>
+    <div class="row"><div><h2>All work orders</h2><span class="sub" id="allcount"></span></div><span class="attbtns" style="margin:0"><button class="btn ghost" id="wimportbtn" type="button" title="Add many work orders from an Excel sheet">Import…</button><button class="btn ghost" id="newjob2" type="button">+ New job</button></span></div>
     <div class="allfilters">
       <input id="allsearch" type="search" placeholder="Filter by job no., tool or description" aria-label="Filter work orders">
       <select id="allstatus" aria-label="Filter by status"><option value="">All statuses</option><option>Pending</option><option>In progress</option><option>On hold</option><option>Complete</option><option>Cancelled</option></select>
@@ -1593,6 +1598,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     <div id="alllist"></div>
   </section>
 
+
+  <!-- IMPORT WORK ORDERS from a spreadsheet (sheetimport.js) -->
+  <section id="v-wimport" class="stackcol page" hidden>
+    <div class="pagehead"><button type="button" class="subback" data-pageback>← Back</button><h2>Import work orders</h2></div>
+    <div class="panel stackcol" id="wi-box"></div>
+  </section>
 
   <!-- SHARED PHOTOS: pick the work order they belong to -->
   <section id="v-share" class="stackcol page" hidden>
@@ -3076,7 +3087,7 @@ const lazyMods={};
 function lazy(name){return lazyMods[name]||(lazyMods[name]=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=name+".js";
   sc.onload=res;sc.onerror=()=>{delete lazyMods[name];sc.remove();rej(new Error("Couldn't load that part of the app. Check your connection and try again."))};document.head.appendChild(sc)}))}
 const TABS=["open","cal","all","moulds"];
-const PAGES=["search","calday","inv","res","resview","inbox","hours","settings","account","backup","ai","share","proc","procedit"];
+const PAGES=["search","calday","inv","res","resview","inbox","hours","settings","account","backup","ai","share","proc","procedit","wimport"];
 function currentView(){return ["log",...TABS,"hist",...PAGES].find(v=>!$("#v-"+v).hidden)||"open"}
 async function leaveLogIfNeeded(target){
   if($("#v-log").hidden||target==="log")return;
@@ -8164,7 +8175,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.17-189";
+const APP_VERSION="2026.12.20-190";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
@@ -8252,6 +8263,7 @@ $("#acct-wipe").onclick=async()=>{
   // last step: Google's own sign-out for this browser
   location.replace("https://accounts.google.com/Logout");
 };
+$("#wimportbtn").onclick=async()=>{try{await lazy("sheetimport");await goPage("wimport");sheetImportOpen()}catch(err){toast("Couldn't open the import: "+((err&&err.message)||err))}};
 $("#import-file").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file||!db)return;
   try{
