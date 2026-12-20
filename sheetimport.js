@@ -72,44 +72,66 @@ function parseStatus(v,end){const s=String(v??"").toLowerCase();
   if(/progress|start|open|active|current|wip/.test(s))return "In progress";if(/pend|not\s*start|todo|to do|new|quote/.test(s))return "Pending";
   return end?"Complete":"Pending"}
 function parseType(v,def){const s=norm(v);return JOBTYPES.find(t=>norm(t)===s)||JOBTYPES.find(t=>s&&norm(t).startsWith(s.slice(0,4)))||def}
-// a mould by its name, other names or maker's number; otherwise the name is kept and the mould left to set later
-let mIdx=null;function mouldFor(v){const k=norm(v);if(!k)return null;
-  if(!mIdx){mIdx=new Map();for(const m of moulds){for(const n of [mlabel(m),m.name,m.number,m.mouldNo,...(m.aliases||[])])if(n&&norm(n))mIdx.set(norm(n),m)}}
-  if(mIdx.has(k))return mIdx.get(k);
-  const hits=moulds.filter(m=>[mlabel(m),...(m.aliases||[])].some(n=>{const q=norm(n);return q.length>=5&&(k.includes(q)||q.includes(k))}));return hits.length===1?hits[0]:null}
+// Finding the mould in a cell (which may be just the mould's name, or a mould name plus a description, spelled however):
+//  sure   - one of the mould's names (or other names, maker's number) appears whole in the text
+//  guess  - most of the words/numbers in one of its names appear, and clearly more than for any other mould
+// Nothing else is guessed, and a mould is never made: the row's mould is left to pick in the preview (or set later).
+const STOP=new Set(["mould","mold","tool","the","and","of","for","new","full","gen","mk"]);
+const words=s=>String(s??"").toLowerCase().replace(/(\d)[-/](\d)/g,"$1 $2").split(/[^a-z0-9]+/).filter(w=>w&&(w.length>1||/\d/.test(w))&&!STOP.has(w));
+let mIdx=null;
+let wOwn=null; // word -> how many moulds have it in a name
+function mouldIndex(){if(mIdx)return mIdx;mIdx=moulds.map(m=>({m,names:[mlabel(m),m.name,m.number,m.mouldNo,...(m.aliases||[])].filter(Boolean).map(n=>({k:norm(n),w:words(n)})).filter(n=>n.k.length>=3)}));
+  wOwn=new Map();for(const e of mIdx)for(const w of new Set(e.names.flatMap(n=>n.w)))wOwn.set(w,(wOwn.get(w)||0)+1);return mIdx}
+// a word only one mould has, long enough to mean something ("geohex", "brace", "2606619")
+const rare=w=>wOwn.get(w)===1&&(/\d/.test(w)?w.length>=3:w.length>=4);
+function mouldGuess(v){const k=norm(v),tw=new Set(words(v));if(!k)return null;
+  // whole names found in the text: the longest wins (so "Biax 145 Full Pod Gen 2" beats "Biax 145 Full Pod")
+  let best=null;for(const e of mouldIndex())for(const n of e.names)if(k.includes(n.k)&&(!best||n.k.length>best.len))best={m:e.m,len:n.k.length};
+  if(best&&!mouldIndex().some(e=>e.m!==best.m&&e.names.some(n=>n.k.length===best.len&&k.includes(n.k))))return {m:best.m,sure:true};
+  // otherwise words in common: numbers count double (145, 215, 2606619 say more than "pod")
+  const sc=mouldIndex().map(e=>({m:e.m,s:Math.max(0,...e.names.map(n=>{if(!n.w.length)return 0;let got=0,all=0;let uniq=false;for(const w of n.w){const wt=/\d/.test(w)?2:1;all+=wt;if(tw.has(w)){got+=wt;if(rare(w))uniq=true}}return Math.max(got>=2?got/all:0,uniq?.7:0)}))})).sort((a,b)=>b.s-a.s);
+  return sc[0]&&sc[0].s>=.6&&sc[0].s-((sc[1]||{}).s||0)>=.2?{m:sc[0].m,sure:false}:null}
 
 function plan(){const {rows,head,map}=st,have=new Set(logs.map(l=>normWo(l.wo)).filter(Boolean)),seen=new Set(),out=[];
-  const cell=(r,k)=>map[k]==null?"":String(r[map[k]]??"").trim();
-  for(const r of rows.slice(head+1)){const raw=cell(r,"wo").replace(/^#/,"").toUpperCase();if(!raw&&!r.some(x=>String(x).trim()))continue;
-    const w=normWo(raw),endRaw=cell(r,"end"),startRaw=cell(r,"start"),end=parseDay(endRaw),start=parseDay(startRaw),mn=cell(r,"mould"),m=mouldFor(mn);
-    const x={wo:raw,mouldName:m?mlabel(m):mn,mouldId:m?m.id:"",matched:!!m,desc:cell(r,"desc"),start:start||today(),noStart:!start,badStart:start===null,end:end||"",badEnd:end===null,
+  const cell=(r,k)=>map[k]==null?"":String(r[map[k]]??"").trim(),both=map.mould!=null&&map.mould===map.desc;
+  rows.slice(head+1).forEach((r,ri)=>{const raw=cell(r,"wo").replace(/^#/,"").toUpperCase();if(!raw&&!r.some(x=>String(x).trim()))return;
+    const w=normWo(raw),endRaw=cell(r,"end"),startRaw=cell(r,"start"),end=parseDay(endRaw),start=parseDay(startRaw),mn=cell(r,"mould");
+    const g=mouldGuess(mn),pick=st.pick[ri],m=pick!==undefined?moulds.find(q=>q.id===pick)||null:g&&g.m;
+    const how=pick!==undefined?(pick?"picked":"none"):g?(g.sure?"sure":"guess"):mn?"none":"empty";
+    // the mould's own name when one is chosen; with no mould, a mould-only column's text is kept as the job's name (not a combined one)
+    const x={ri,how,cellText:mn,wo:raw,mouldName:m?mlabel(m):(both?"":mn),mouldId:m?m.id:"",matched:!!m,desc:cell(r,"desc"),start:start||today(),noStart:!start,badStart:start===null,end:end||"",badEnd:end===null,
       status:parseStatus(cell(r,"status"),end),type:parseType(cell(r,"type"),st.defType),order:cell(r,"order")};
     if(x.end&&x.end<x.start)x.start=x.end;
-    x.skip=!raw?"No work order number":have.has(w)?"Already in GT Hub":seen.has(w)?"Repeated in the sheet":"";if(!x.skip)seen.add(w);out.push(x)}
+    x.skip=!raw?"No work order number":have.has(w)?"Already in GT Hub":seen.has(w)?"Repeated in the sheet":"";if(!x.skip)seen.add(w);out.push(x)});
   return out}
 
 // ---------- the page
 function render(){const b=box();if(!st){b.innerHTML=`
-    <p class="small" style="margin:0">Add many work orders at once from an Excel sheet. The sheet needs a column of work order numbers; it can also have the mould, description, start and finish dates, status, job type and client order no. Work order numbers already in GT Hub are skipped, so nothing is overwritten.</p>
+    <p class="small" style="margin:0">Add many work orders at once from an Excel sheet. The sheet needs a column of work order numbers; it can also have the mould, description (or one column with both), start and finish dates, status, job type and client order no. Work order numbers already in GT Hub are skipped, so nothing is overwritten.</p>
     <div class="attbtns" style="margin:0"><label class="btn" for="wi-file">Choose Excel or CSV file</label><input id="wi-file" class="vh" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.xls,text/csv"><button type="button" class="btn ghost" data-wipaste="1">Paste rows from Excel</button></div>
     <div id="wi-pastebox" hidden class="stackcol"><textarea id="wi-paste" rows="6" placeholder="In Excel, select the rows (with their heading row) and copy, then paste here"></textarea><div><button type="button" class="btn" data-wiread="1">Read pasted rows</button></div></div>`;return}
   const p=plan(),add=p.filter(x=>!x.skip),cols=Math.max(...st.rows.map(r=>r.length)),H=st.head>=0?st.rows[st.head]:[];
   const colName=j=>{const L=j<26?String.fromCharCode(65+j):"C"+(j+1),h=String(H[j]??"").trim();return h?`${L}: ${h}`:`Column ${L}`};
-  const unmatched=[...new Set(add.filter(x=>!x.matched&&x.mouldName).map(x=>x.mouldName))];
+  const nSure=add.filter(x=>x.how==="sure"||x.how==="picked").length,nGuess=add.filter(x=>x.how==="guess").length,nNone=add.filter(x=>!x.mouldId).length;
+  const opts=moulds.slice().sort((a,b)=>mlabel(a).localeCompare(mlabel(b),undefined,{numeric:true}));
   b.innerHTML=`<div class="row" style="margin:0"><b>${esc(st.file)}</b><button type="button" class="linkish" data-wiagain="1">Use a different file</button></div>
     ${st.sheets.length>1?`<div class="field" style="margin:0"><label class="label" for="wi-sheet">Sheet</label><select id="wi-sheet">${st.sheets.map((s,i)=>`<option value="${i}"${i===st.si?" selected":""}>${esc(s.name)} (${s.rows.length} rows)</option>`).join("")}</select></div>`:""}
     <div class="field" style="margin:0"><span class="label">Which column is which</span><div class="wimap">${FIELDS.map(([k,t])=>`<label><span>${t}${k==="wo"?" *":""}</span><select data-wimap="${k}"><option value="">—</option>${Array.from({length:cols},(_,j)=>`<option value="${j}"${st.map[k]===j?" selected":""}>${esc(colName(j))}</option>`).join("")}</select></label>`).join("")}
       <label><span>Job type when the sheet has none</span><select id="wi-deftype">${JOBTYPES.map(t=>`<option${t===st.defType?" selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
-      <div class="hint">Dates are read as day/month/year. A row with no start date starts today; a row with a finish date and no status is marked Complete, otherwise Pending.</div></div>
+      <div class="hint">Mould and Description can be the same column: GT Hub looks for one of your moulds' names in the text and keeps the whole text as the description. Dates are read as day/month/year. A row with no start date starts today; a row with a finish date and no status is marked Complete, otherwise Pending.</div></div>
     ${st.map.wo==null?`<div class="hint" style="color:var(--bad,#c62828)">Pick the column with the work order numbers.</div>`:`
-    <div class="small"><b>${add.length}</b> new work order${add.length===1?"":"s"} to add${p.length-add.length?` · ${p.length-add.length} skipped`:""}${unmatched.length?` · ${unmatched.length} mould name${unmatched.length===1?"":"s"} not in GT Hub (kept as the job's name, mould to set later)`:""}</div>
-    <div class="witable"><table><thead><tr><th>WO</th><th>Mould / job</th><th>Description</th><th>Started</th><th>Finished</th><th>Status</th><th>Type</th><th></th></tr></thead><tbody>
-      ${p.slice(0,300).map(x=>`<tr class="${x.skip?"skip":""}"><td class="mono">${esc(x.wo||"–")}</td><td class="${x.mouldName&&!x.matched?"warn":""}">${esc(x.mouldName||"–")}${x.mouldName&&!x.matched?` <small>not in GT Hub</small>`:""}</td><td>${esc(x.desc||"")}</td>
+    <div class="small"><b>${add.length}</b> new work order${add.length===1?"":"s"} to add${p.length-add.length?` · ${p.length-add.length} skipped`:""}.
+      Moulds: <b>${nSure}</b> found${nGuess?` · <b class="wiguess">${nGuess}</b> best guess${nGuess===1?"":"es"} to check (used unless you change them)`:""}${nNone?` · <b>${nNone}</b> not set`:""}. Change any row's mould below. GT Hub never makes a new mould here: a row with no mould goes under “Mould not set yet” for you to set later.</div>
+    ${nGuess?`<div class="attbtns" style="margin:0"><button type="button" class="btn ghost" data-winoall="1">Leave the guesses unset</button></div>`:""}
+    <div class="witable"><table><thead><tr><th>WO</th><th>Mould</th><th>Description</th><th>Started</th><th>Finished</th><th>Status</th><th>Type</th><th></th></tr></thead><tbody>
+      ${p.slice(0,300).map(x=>`<tr class="${x.skip?"skip":""}"><td class="mono">${esc(x.wo||"–")}</td><td class="wim ${x.how}">${x.skip?esc(x.mouldName||"–"):`<select data-wirow="${x.ri}" aria-label="Mould for ${esc(x.wo)}"><option value="">— not set —</option>${opts.map(m=>`<option value="${esc(m.id)}"${m.id===x.mouldId?" selected":""}>${esc(mlabel(m))}</option>`).join("")}</select>${x.how==="guess"?`<small class="wiguess">best guess</small>`:x.how==="none"&&x.cellText&&!(st.map.mould===st.map.desc)?`<small>“${esc(x.cellText)}” not found</small>`:""}`}</td><td>${esc(x.desc||"")}</td>
         <td>${x.badStart?`<span class="warn">?</span> `:""}${esc(fmtDate(x.start))}${x.noStart&&!x.skip?` <small>today</small>`:""}</td><td>${x.badEnd?`<span class="warn">?</span>`:esc(x.end?fmtDate(x.end):"")}</td><td>${esc(x.status)}</td><td>${esc(x.type)}</td><td><small>${esc(x.skip)}</small></td></tr>`).join("")}
       </tbody></table>${p.length>300?`<div class="small">…and ${p.length-300} more rows</div>`:""}</div>
     <div class="attbtns" style="margin:0"><button type="button" class="btn" data-wigo="1"${add.length?"":" disabled"}>Add ${add.length} work order${add.length===1?"":"s"}</button></div>`}`}
 function load(sheets,file){const si=sheets.findIndex(s=>findHead(s.rows)>=0),i=si<0?0:si,rows=sheets[i].rows,head=findHead(rows);
-  st={sheets,si:i,file,rows,head,map:guessMap(rows,head),defType:(st&&st.defType)||"Misc."};mIdx=null;render()}
+  st={sheets,si:i,file,rows,head,map:bothCol(guessMap(rows,head)),pick:{},defType:(st&&st.defType)||"Misc."};mIdx=null;render()}
+// a sheet with only one of mould / description: that column is both (a mould name is looked for in the text)
+const bothCol=m=>{if(m.mould==null&&m.desc!=null)m.mould=m.desc;else if(m.desc==null&&m.mould!=null)m.desc=m.mould;return m};
 async function go(btn){const add=plan().filter(x=>!x.skip);if(!add.length)return;btn.disabled=true;let n=0;
   const now=new Date().toISOString();
   try{for(const x of add){
@@ -122,14 +144,18 @@ async function go(btn){const add=plan().filter(x=>!x.skip);if(!add.length)return
 const b0=box();
 b0.addEventListener("change",async e=>{const t=e.target;
   if(t.id==="wi-file"){const f=t.files[0];t.value="";if(!f)return;try{load(await readFile(f),f.name)}catch(err){toast((err&&err.message)||"Couldn't read that file")}return}
-  if(t.id==="wi-sheet"){const s=st.sheets[+t.value];st.si=+t.value;st.rows=s.rows;st.head=findHead(s.rows);st.map=guessMap(s.rows,st.head);render();return}
+  if(t.id==="wi-sheet"){const s=st.sheets[+t.value];st.si=+t.value;st.rows=s.rows;st.head=findHead(s.rows);st.map=bothCol(guessMap(s.rows,st.head));st.pick={};render();return}
+  if(t.dataset.wirow!=null){st.pick[+t.dataset.wirow]=t.value;render();return}
   if(t.id==="wi-deftype"){st.defType=t.value;render();return}
-  if(t.dataset.wimap){const k=t.dataset.wimap;if(t.value==="")delete st.map[k];else{const j=+t.value;for(const q in st.map)if(st.map[q]===j)delete st.map[q];st.map[k]=j}render()}});
+  // a column belongs to one field, except mould and description, which can share one (a combined "mould and job" column)
+  if(t.dataset.wimap){const k=t.dataset.wimap;if(t.value==="")delete st.map[k];else{const j=+t.value,pair=["mould","desc"];
+    for(const q in st.map)if(st.map[q]===j&&!(pair.includes(q)&&pair.includes(k)))delete st.map[q];st.map[k]=j}st.pick={};render()}});
 b0.addEventListener("click",e=>{const t=e.target;
   if(t.closest("[data-wipaste]")){const p=$("#wi-pastebox");p.hidden=!p.hidden;if(!p.hidden)$("#wi-paste").focus();return}
   if(t.closest("[data-wiread]")){const rows=parseDelim($("#wi-paste").value);if(!rows.length){toast("Paste some rows first");return}load([{name:"Pasted rows",rows}],"Pasted rows");return}
   if(t.closest("[data-wiagain]")){st=null;render();return}
+  if(t.closest("[data-wiokall]")||t.closest("[data-winoall]")){const ok=!!t.closest("[data-wiokall]");for(const x of plan())if(x.how==="guess")st.pick[x.ri]=ok?x.mouldId:"";render();return}
   const g=t.closest("[data-wigo]");if(g)go(g)});
 window.sheetImportOpen=()=>{st=null;mIdx=null;render()};
-window.SheetImport={parseDelim,parseDay,parseStatus,findHead,guessMap,readXlsx};
+window.SheetImport={parseDelim,parseDay,parseStatus,findHead,guessMap,readXlsx,mouldGuess};
 })();
