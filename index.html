@@ -1095,6 +1095,10 @@ html.dpopen .duepop.sheet{animation:dpup .18s cubic-bezier(.2,.8,.2,1)}
 .wogrp{display:flex;align-items:center;gap:8px;padding:9px 14px 7px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--bg);border-top:1px solid var(--line)}
 .wogrp span{font-weight:600;background:var(--sunk);border-radius:999px;padding:1px 7px;letter-spacing:0}
 .dashtable .worow2.head+.wogrp{border-top:0}
+.nsdonebtn{margin-left:auto;font:inherit;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent,#1565c0);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer}
+.nslist{display:flex;flex-direction:column;max-height:50dvh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.nsli{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:14px}.nsli:first-child{border-top:0}
+.nsli input{width:20px;height:20px;flex:none;margin-top:1px}.nsli small{display:block;color:var(--muted)}
 .dashtable .tool{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .dashtable .tool .tm{font-size:12.5px;font-weight:400;color:var(--muted)}
 .dashtable .tool .mob{margin-top:3px}
@@ -2039,6 +2043,13 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   <div class="field"><label class="label" for="rs-notes">Notes</label><textarea id="rs-notes" class="autogrow" rows="2" placeholder="What it covers, which machine, anything to watch for"></textarea></div>
   <div class="attbtns" style="margin:0"><button type="submit" class="btn">Save</button><button type="button" class="btn ghost" id="rs-cancel">Cancel</button><button type="button" class="btn ghost danger" id="rs-del" hidden>Delete</button></div>
 </form></div>
+<div class="qsheet" id="nssheet" hidden><div class="qbox" role="dialog" aria-modal="true" aria-labelledby="ns-title">
+  <div class="qhead"><b id="ns-title">Mark complete</b><small>Open work orders with no mould set. Only their status and completed date change; you can still set their moulds later from All work orders.</small></div>
+  <div class="attbtns" style="margin:0"><button type="button" class="btn ghost" id="ns-all">Untick all</button></div>
+  <div id="ns-list" class="nslist"></div>
+  <div class="field" id="ns-nodate"><span class="label" id="ns-nodatelbl"></span><div class="seg" id="ns-date" role="group" aria-label="Completed date"><button type="button" data-v="" aria-pressed="true">No date</button><button type="button" data-v="start" aria-pressed="false">Same as the start date</button><button type="button" data-v="today" aria-pressed="false">Today</button></div></div>
+  <div class="attbtns" style="margin:0"><button type="button" class="btn" id="ns-go">Mark complete</button><button type="button" class="btn ghost" id="ns-cancel">Cancel</button></div>
+</div></div>
 <div class="qsheet" id="rowsheet" hidden><form class="qbox" role="dialog" aria-modal="true" aria-labelledby="rw-title" id="rowform" autocomplete="off">
   <div class="qhead"><b id="rw-title">Our setting</b><small id="rw-sub"></small></div>
   <div class="rfgrid" id="rw-fields"></div>
@@ -4349,14 +4360,15 @@ function renderOpen(){
   const kindOfMain=l=>{const m=moulds.find(x=>x.id===l.mouldId);if(m)return isClient(m)?"client":isGen(m)?"general":"mould";
     const id=String(l.mouldId);return id.startsWith("cli_")?"client":id.startsWith("gen_")?"general":"mould"};
   const ns=open.filter(l=>!l.mouldId),cj=open.filter(l=>l.mouldId&&kindOfMain(l)==="client"),mj=open.filter(l=>l.mouldId&&kindOfMain(l)==="mould"),gj=open.filter(l=>l.mouldId&&kindOfMain(l)==="general");
-  el.innerHTML=dashTable([["Mould not set yet",ns],["Moulds",mj],["Client work",cj],["General jobs",gj.filter(l=>!carryHost(l))]]);
+  el.innerHTML=dashTable([[NS_TITLE,ns],["Moulds",mj],["Client work",cj],["General jobs",gj.filter(l=>!carryHost(l))]]);
   renderToday();
 }
+const NS_TITLE="Mould not set yet";
 // The Dashboard's open work orders: one table, a label row for each group, and when each is due
 const shortDate=s=>{const d=new Date(s+"T12:00:00");return isNaN(d)?"":d.toLocaleDateString(LOC,{day:"numeric",month:"short",...(d.getFullYear()!==new Date().getFullYear()?{year:"numeric"}:{})})};
 function dashTable(groups){groups=groups.filter(g=>g[1].length);const multi=groups.length>1;let gi=0;
   return '<div class="wotable dashtable"><div class="worow2 head"><span>Job no.</span><span>Tool</span><span class="dsk">Description</span><span class="dsk">Due</span><span>Status</span></div>'+
-    groups.map(([title,list])=>(multi?`<div class="wogrp">${esc(title)}<span>${list.length}</span></div>`:"")+list.map(l=>{const st=l.status||"Complete",allSubs=subJobs(l),band=(gi++)%2?" alt":"";
+    groups.map(([title,list])=>(multi||title===NS_TITLE?`<div class="wogrp">${esc(title)}<span>${list.length}</span>${title===NS_TITLE?`<button type="button" class="nsdonebtn" data-nsdone="1">Mark complete…</button>`:""}</div>`:"")+list.map(l=>{const st=l.status||"Complete",allSubs=subJobs(l),band=(gi++)%2?" alt":"";
       // finished sub-jobs are left off the Dashboard (All jobs still lists them)
       const subs=allSubs.filter(x=>!isDone(x.status)),nDone=allSubs.length-subs.length,cry=carriedInto(l);
       const own=allSubs.length?jobIds(l).map((id,i)=>allSubs.some(x=>x.id===id)?null:jobNames(l)[i]).filter(Boolean):[];
@@ -4393,7 +4405,31 @@ $("#alllist").addEventListener("click",e=>{
   const r=e.target.closest("[data-open]");if(r)startEdit(r.dataset.open,r.dataset.sub)});
 $("#newjob").onclick=()=>show("log");
 $("#newjob2").onclick=()=>{returnTab="all";show("log")};
-$("#openlist").addEventListener("click",e=>{const r=e.target.closest("[data-open]");if(r)startEdit(r.dataset.open,r.dataset.sub)});
+$("#openlist").addEventListener("click",e=>{if(e.target.closest("[data-nsdone]")){nsOpen();return}const r=e.target.closest("[data-open]");if(r)startEdit(r.dataset.open,r.dataset.sub)});
+// Open work orders with no mould (e.g. imported ones) marked Complete in one go, without setting a mould first.
+// Only the status and completed date are written (nothing else on the work order is touched).
+const nsJobs=()=>logs.filter(l=>!l.mouldId&&l.status&&!isDone(l.status)&&!subJobs(l).length).sort((a,b)=>woSortNum(a)-woSortNum(b));
+function nsOpen(){const list=nsJobs();if(!list.length)return;
+  $("#ns-list").innerHTML=list.map(l=>`<label class="nsli"><input type="checkbox" value="${esc(l.id)}" checked><span><b>${esc(l.wo||"—")}</b> ${esc(l.mouldName||"")}${l.description&&l.description!==l.mouldName?` <small>${esc(l.description)}</small>`:""}<small class="mono">${l.date?fmtDate(l.date):"no start date"}${l.dateCompleted?" → "+fmtDate(l.dateCompleted):""}</small></span></label>`).join("");
+  nsCount();sheetShow("#nssheet")}
+function nsClose(){$("#nssheet").hidden=true;document.documentElement.classList.remove("lbopen")}
+function nsCount(){const box=[...$("#ns-list").querySelectorAll("input")],on=box.filter(x=>x.checked),ids=new Set(on.map(x=>x.value));
+  const noEnd=nsJobs().filter(l=>ids.has(l.id)&&!validDay(l.dateCompleted)).length;
+  $("#ns-nodate").hidden=!noEnd;$("#ns-nodatelbl").textContent=`${noEnd} of them ${noEnd===1?"has":"have"} no completed date. Give ${noEnd===1?"it":"them"}:`;
+  $("#ns-go").disabled=!on.length;$("#ns-go").textContent=on.length?`Mark ${on.length} complete`:"Mark complete";
+  $("#ns-all").textContent=on.length===box.length?"Untick all":"Tick all"}
+$("#ns-list").addEventListener("change",nsCount);
+$("#ns-all").onclick=()=>{const box=[...$("#ns-list").querySelectorAll("input")],all=box.every(x=>x.checked);box.forEach(x=>x.checked=!all);nsCount()};
+$("#ns-cancel").onclick=nsClose;
+$("#nssheet").addEventListener("click",e=>{if(e.target===$("#nssheet"))nsClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#nssheet").hidden)nsClose()});
+$("#ns-date").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$("#ns-date").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"))});
+$("#ns-go").onclick=async()=>{const btn=$("#ns-go"),ids=new Set([...$("#ns-list").querySelectorAll("input:checked")].map(x=>x.value)),how=segVal("#ns-date");
+  const list=nsJobs().filter(l=>ids.has(l.id));if(!list.length)return;btn.disabled=true;let n=0,bad=0;
+  for(const l of list){btn.textContent=`Saving ${n+1} of ${list.length}…`;
+    const end=validDay(l.dateCompleted)?l.dateCompleted:how==="start"&&validDay(l.date)?l.date:how==="today"?today():"";
+    try{await db.collection("logs").doc(l.id).update({status:"Complete",dateCompleted:end,updatedAt:new Date().toISOString()});n++}catch(err){bad++}}
+  nsClose();toast(bad?`Marked ${n} complete · ${bad} couldn't be saved`:`Marked ${n} work order${n===1?"":"s"} complete`)};
 
 function renderAll(){
   renderOpen();renderAllJobs();renderTodo();maybeOpenShare();if(loaded.l&&!offTimer)offTimer=setTimeout(()=>offPrefetch(),15000);
@@ -8176,7 +8212,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.20-191";
+const APP_VERSION="2026.12.21-192";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
