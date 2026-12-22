@@ -1,5 +1,5 @@
 // GT Hub service worker: lets the app open offline and install as an app.
-const VERSION="mould-log-v215";
+const VERSION="mould-log-v216";
 const LIBS="mould-log-libs"; // Firebase and fonts: kept across app versions (their addresses change when they do)
 const THUMBS="gt-thumbs";    // small copies of Drive photo thumbnails, kept across app versions for offline use
 const THUMB_MAX=15000; // thumbnails (about 30 KB each): room for completed jobs too
@@ -92,6 +92,12 @@ const kvGet=k=>idbDo(kvDb(),"kv","readonly",s=>s.get(k)).catch(()=>null);
 const kvPut=(k,v)=>idbDo(kvDb(),"kv","readwrite",s=>s.put(v,k)).catch(()=>{});
 const kvDel=k=>idbDo(kvDb(),"kv","readwrite",s=>s.delete(k)).catch(()=>{});
 const dq=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+// Which folder is a work order's: the same rules as the app's (see folderNums there)
+const folderNums=name=>{const m=String(name||"").match(/^\s*#\s*(T?\d+(?:\s*[&+,/]\s*#?\s*T?\d+)*)/i);return m?m[1].toUpperCase().split(/[^T\d]+/).filter(Boolean):null};
+function folderIsFor(name,num){const own=folderNums(name);if(own)return own.includes(String(num).toUpperCase());
+  return (/^T/.test(num)?new RegExp(`^${num}([^0-9A-Za-z]|$)`,"i"):new RegExp(`(^|[^0-9])${num}([^0-9]|$)`)).test(String(name||""))}
+const folderRank=f=>{const n=folderNums(f.name);return !n?0:n.length>1?1:2};
+const folderFirst=(a,b)=>folderRank(b)-folderRank(a)||String(a.name).localeCompare(String(b.name))||String(a.createdTime||"").localeCompare(String(b.createdTime||""));
 async function appOnScreen(){return (await self.clients.matchAll({type:"window",includeUncontrolled:true})).some(c=>c.visibilityState==="visible")}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -115,20 +121,24 @@ function bgSession(auth,deadline){
     if([408,429,500,502,503,504].includes(res.status)||(res.status===403&&/rate ?limit/i.test(reason+" "+m)))throw {code:"retry"};
     throw {code:"drive_error",message:m||("Google Drive error "+res.status)};
   }
-  const list=async q=>(await df(DAPI+"files?"+new URLSearchParams({q,pageSize:"100",fields:"files(id,name)",supportsAllDrives:"true",includeItemsFromAllDrives:"true"}))).json();
+  const list=async q=>(await df(DAPI+"files?"+new URLSearchParams({q,pageSize:"100",fields:"files(id,name,createdTime)",supportsAllDrives:"true",includeItemsFromAllDrives:"true"}))).json();
   const mk=async(name,parent)=>(await df(DAPI+"files?fields=id,name&supportsAllDrives=true",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:FOLDER_MT,parents:[parent]})})).json();
   async function woFolder(num,label){
     if(folders[num])return folders[num];
     let f;
     if(num===INBOX_NUM||num===MUPD_NUM)f=((await list(`'${dq(auth.root)}' in parents and mimeType='${FOLDER_MT}' and trashed=false and name='${num===INBOX_NUM?INBOX_FOLDER:MUPD_FOLDER}'`)).files||[])[0];
     else{const r=await list(`'${dq(auth.root)}' in parents and mimeType='${FOLDER_MT}' and trashed=false and name contains '${dq(num)}'`);
-      const re=/^T/.test(num)?new RegExp(`^#?${num}([^0-9A-Za-z]|$)`,"i"):new RegExp(`(^|[^0-9])${num}([^0-9]|$)`);
-      f=(r.files||[]).find(x=>re.test(x.name||""))}
+      f=(r.files||[]).filter(x=>folderIsFor(x.name,num)).sort(folderFirst)[0]}
     if(!f)f=await mk(num===INBOX_NUM?INBOX_FOLDER:num===MUPD_NUM?MUPD_FOLDER:`#${num} - ${label||"Job"}`.replace(/[\\/]/g,"-").slice(0,120),auth.root);
     return folders[num]=f;
   }
-  async function folderFor(it){const f=await woFolder(it.num,it.label);if(!it.sub)return f;const k=it.num+"/"+it.sub;if(subs[k])return subs[k];
-    const s=((await list(`'${dq(f.id)}' in parents and mimeType='${FOLDER_MT}' and trashed=false and name='${dq(it.sub)}'`)).files||[])[0]||await mk(it.sub,f.id);return subs[k]=s}
+  // "2601-1/Mould name" is a folder inside a folder. A renamed mould's folder still has one of its earlier names (it.alts, from the app)
+  async function folderFor(it){let f=await woFolder(it.num,it.label);if(!it.sub)return f;const k=it.num+"/"+it.sub;if(subs[k])return subs[k];
+    const segs=String(it.sub).split("/"),q=p=>`'${dq(p.id)}' in parents and mimeType='${FOLDER_MT}' and trashed=false and `;
+    for(let i=0;i<segs.length;i++){const seg=segs[i];let s=((await list(q(f)+`name='${dq(seg)}'`)).files||[])[0];
+      if(!s&&i===segs.length-1&&(it.alts||[]).length){const l=(await list(q(f)+"("+it.alts.map(a=>`name='${dq(a)}'`).join(" or ")+")")).files||[];s=it.alts.map(a=>l.find(x=>x.name===a)).find(Boolean)}
+      f=s||await mk(seg,f.id)}
+    return subs[k]=f}
   // one photo or file; uploaded in 1 MB pieces so each wake-up keeps what it sent
   async function upload(it){
     const folder=await folderFor(it);

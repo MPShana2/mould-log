@@ -80,7 +80,7 @@ const STOP=new Set(["mould","mold","tool","the","and","of","for","new","full","g
 const words=s=>String(s??"").toLowerCase().replace(/(\d)[-/](\d)/g,"$1 $2").split(/[^a-z0-9]+/).filter(w=>w&&(w.length>1||/\d/.test(w))&&!STOP.has(w));
 let mIdx=null;
 let wOwn=null; // word -> how many moulds have it in a name
-function mouldIndex(){if(mIdx)return mIdx;mIdx=moulds.map(m=>({m,names:[mlabel(m),m.name,m.number,m.mouldNo,...(m.aliases||[])].filter(Boolean).map(n=>({k:norm(n),w:words(n)})).filter(n=>n.k.length>=3)}));
+function mouldIndex(){if(mIdx)return mIdx;mIdx=moulds.map(m=>({m,names:[mlabel(m),m.name,m.number,m.mouldNo,...(m.aliases||[]),...(m.wasNames||[])].filter(Boolean).map(n=>({k:norm(n),w:words(n)})).filter(n=>n.k.length>=3)}));
   wOwn=new Map();for(const e of mIdx)for(const w of new Set(e.names.flatMap(n=>n.w)))wOwn.set(w,(wOwn.get(w)||0)+1);return mIdx}
 // a word only one mould has, long enough to mean something ("geohex", "brace", "2606619")
 const rare=w=>wOwn.get(w)===1&&(/\d/.test(w)?w.length>=3:w.length>=4);

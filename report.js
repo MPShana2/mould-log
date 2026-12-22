@@ -2,6 +2,10 @@
 // ---------- Work order report (PDF or Word) ----------
 // Builds a report of everything filled in on a work order (or one sub-job), with photos from its Drive folder.
 // Both files are made here in the app, so no extra libraries are needed and it works offline (photos aside).
+// (an app left open since before 22 Dec 2026 can get this file with its older page, which doesn't have these)
+if(typeof dayOf!=="function")window.dayOf=t=>String(t||"").slice(0,10);
+if(typeof subPathIn!=="function")window.subPathIn=(l,lead,id)=>subPath(l,id);
+if(typeof toolFolders!=="function")window.toolFolders=async(num,woId,sub)=>[await findSubFolder(num,woId,sub)].filter(Boolean);
 function rptOrg(){try{const v=localStorage.getItem("ml_rpt_org");return v===null?"Group Tooling":v}catch(e){return "Group Tooling"}}
 const rptHas=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
 // opt.updates=false leaves the updates out (hot runner readings taken with one stay, labelled with its date)
@@ -83,9 +87,12 @@ async function rptListing(l,onlyId){
     const tabs=tabIdsFor(l.mouldId,l.extraMouldIds),root=await listAll(folder.id);
     const subTitle=name=>{const id=tabs.find(x=>subName(x)===name);return id?`${subLabel(l,id)}  ${jobNames(l)[jobIds(l).indexOf(id)]||name}`:name};
     // a tool's folder: straight in the work order's folder, or (sub-jobs made since Dec 2026) in the sub-job's own folder
-    const inDir=async(path)=>{let list=root,f=null;for(const seg of path.split("/")){f=list.find(x=>x.mimeType===FOLDER_MT&&x.name===seg);if(!f)return null;list=await listAll(f.id)}return list};
-    if(onlyId&&tabs.includes(onlyId)){const mem=joinedOf(l,onlyId);
-      for(const id of [onlyId,...mem]){const items=await inDir(subPath(l,id));if(items)v.sets.push({title:mem.length?mName(id):"",items:items.filter(f=>f.mimeType!==FOLDER_MT)})}}
+    if(onlyId&&tabs.includes(onlyId)){const mem=joinedOf(l,onlyId),got=[];
+      for(const id of [onlyId,...mem]){const items=[];for(const f of await toolFolders(num,folder.id,subPathIn(l,onlyId,id)))items.push(...await listAll(f.id));
+        const fs=items.filter(f=>f.mimeType!==FOLDER_MT);if(fs.length)v.sets.push({title:mem.length?mName(id):"",items:fs});got.push(...fs.map(f=>f.name))}
+      // photos on its updates that are still in the work order's own folder (taken before it became a sub-job)
+      const want=new Set((pmVal(l,onlyId).updates||[]).flatMap(u=>u.files||[]).filter(n=>!got.includes(n))),old=root.filter(f=>f.mimeType!==FOLDER_MT&&want.has(f.name));
+      if(old.length){if(v.sets.length)v.sets[0].items=sortDriveItems(v.sets[0].items.concat(old));else v.sets.push({title:"",items:old})}}
     else{v.sets.push({title:tabs.length?"Work order":"",items:root.filter(f=>f.mimeType!==FOLDER_MT)});
       const dirs=new Map(tabs.filter(id=>subDir(l,id)).map(id=>[subDir(l,id),id])); // sub-job folder name -> its sub-job
       const ord=sf=>{const i=dirs.has(sf.name)?tabs.indexOf(dirs.get(sf.name)):tabs.findIndex(x=>subName(x)===sf.name);return i<0?999:i};
@@ -573,8 +580,7 @@ $("#rpt-go").onclick=async()=>{
     let msg=`Ready: ${name} (${fmtSize(blob.size)})`;
     if(toDrive){
       try{if(!hasToken())throw {code:"needs_token"};const num=woNum(l.wo),tabs=tabIdsFor(l.mouldId,l.extraMouldIds);
-        let folder=(await findWoFolder(num))||(await createWoFolder(num,jobTool(l)));
-        if(only&&tabs.includes(only))folder=(await findSubFolder(num,folder.id,subPath(l,only)))||(await createSubFolder(num,folder.id,subPath(l,only)));
+        const folder=await ensureFolder(num,jobTool(l),only&&tabs.includes(only)?subPath(l,only):"");
         const old=await dList(`'${dq(folder.id)}' in parents and name='${dq(name)}' and trashed=false`);
         const ex=old.files&&old.files[0];
         if(ex)await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(ex.id)}?uploadType=media&supportsAllDrives=true`,{method:"PATCH",headers:{"Content-Type":blob.type},body:blob});
@@ -616,18 +622,25 @@ const shLabel=(l,sh)=>{const sub=sh.sub&&tabIdsFor(l.mouldId,l.extraMouldIds).in
 // Photo details (names, dates, folders) for the work order's photos, from the Drive listing
 async function sharePhotoMeta(l,sub){const v=await rptListing(l,sub);return v?(v.media||v.images).map(({f,set,vid})=>({id:f.id,name:f.name,t:fileTaken(f),date:rptPhotoDate(f),set:set.title||"",...(vid?{v:1}:{})})):null}
 let shareBusy=false;
+// Every write here comes straight back as a change, which runs this again, so it must only write when what the link shows
+// is different: compared without regard to the order the database returns fields in, and photos that aren't in the link's
+// folders (chosen for another sub-job, moved or deleted) aren't looked for every time round.
+const shareLooked=new Map(); // share id -> {k: the photos looked for and not found, at: when}; looked for again after 10 minutes
 async function shareSyncAll(){if(shareBusy)return;shareBusy=true;
   try{for(const sh of shares.filter(shareLive)){const l=logs.find(x=>x.id===sh.logId);if(!l)continue;
       let pm=sh.pm||[];
       // photos chosen since the last listing need their details from Drive
-      if(sh.photos!=="none"&&(l.rptPhotos||[]).some(id=>!pm.some(m=>m.id===id))&&hasToken()){rptListCache=null;const m=await sharePhotoMeta(l,sh.sub||null).catch(()=>null);if(m)pm=m}
+      const miss=sh.photos==="none"?[]:(l.rptPhotos||[]).filter(id=>!pm.some(m=>m.id===id)),mk=miss.slice().sort().join();
+      const lk=shareLooked.get(sh.id);
+      if(miss.length&&!(lk&&lk.k===mk&&Date.now()-lk.at<6e5)&&hasToken()){rptListCache=null;const m=await sharePhotoMeta(l,sh.sub||null).catch(()=>null);
+        if(m){shareLooked.set(sh.id,{k:(l.rptPhotos||[]).filter(id=>!m.some(x=>x.id===id)).sort().join(),at:Date.now()});if(miss.some(id=>m.some(x=>x.id===id)))pm=m}}
       const {snap,photoIds}=shareSnap(l,{...sh,pm}),label=shLabel(l,sh);
-      if(JSON.stringify(snap)===JSON.stringify(sh.snap||null)&&JSON.stringify(photoIds)===JSON.stringify(sh.photoIds||[])&&pm===sh.pm&&label===sh.label)continue;
+      if(stableJ(snap)===stableJ(sh.snap||null)&&stableJ(photoIds)===stableJ(sh.photoIds||[])&&label===sh.label)continue;
       await db.collection("shares").doc(sh.id).update({snap,photoIds,pm,label,updatedAt:new Date().toISOString()}).catch(()=>{})}}
   finally{shareBusy=false}}
 function shRender(){const l=logs.find(x=>x.id===(shFor&&shFor.id));if(!l)return;const ex=shExisting();
   $("#sh-live").hidden=!ex;$("#sh-go").textContent=ex?"Save changes":"Create link";$("#sh-exp-f").hidden=!!ex;
-  if(ex){$("#sh-url").value=shUrl(ex.id);$("#sh-open").href=shUrl(ex.id);$("#sh-exp").textContent=`The link works until ${fmtDate(String(ex.expires).slice(0,10))}.`;segSet("#sh-pmode",ex.photos==="none"?"none":"chosen")}
+  if(ex){$("#sh-url").value=shUrl(ex.id);$("#sh-open").href=shUrl(ex.id);$("#sh-exp").textContent=`The link works until ${fmtDate(dayOf(ex.expires))}.`;segSet("#sh-pmode",ex.photos==="none"?"none":"chosen")}
   shPhotos()}
 async function shPhotos(){const l=logs.find(x=>x.id===(shFor&&shFor.id));if(!l)return;const mode=segVal("#sh-pmode"),h=$("#sh-photos-h");
   $("#sh-pick").hidden=mode!=="chosen";if(mode!=="chosen"){h.textContent="Photos aren't shown.";return}
