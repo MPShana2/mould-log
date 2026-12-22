@@ -5017,9 +5017,10 @@ async function findWoFolder(num){
   return f||null;
 }
 const woDupes={}; // work order number -> other Drive folders with that number
-// The work orders a folder is named for: "#2501 - Crate 2026" is 2501's (not 2026's), "#2549 & 2550 - …" is both's. A folder
+// The work orders a folder is named for: "#2501 - Crate 2026" is 2501's (not 2026's), "#2549 & 2550 - …" is both's, and
+// "#2536.1 - …" isn't 2536's. A folder
 // named some other way (no # at the front) is matched by the number being in its name. (sw.js has the same)
-const folderNums=name=>{const m=String(name||"").match(/^\s*#\s*(T?\d+(?:\s*[&+,/]\s*#?\s*T?\d+)*)/i);return m?m[1].toUpperCase().split(/[^T\d]+/).filter(Boolean):null};
+const folderNums=name=>{const m=String(name||"").match(/^\s*#\s*(T?\d+(?:\.\d+)?(?:\s*[&+,/]\s*#?\s*T?\d+(?:\.\d+)?)*)/i);return m?m[1].toUpperCase().split(/[^T\d.]+/).filter(Boolean):null};
 function folderIsFor(name,num){const own=folderNums(name);if(own)return own.includes(String(num).toUpperCase());
   return (/^T/.test(num)?new RegExp(`^${num}([^0-9A-Za-z]|$)`,"i"):new RegExp(`(^|[^0-9])${num}([^0-9]|$)`)).test(String(name||""))}
 const folderRank=f=>{const n=folderNums(f.name);return !n?0:n.length>1?1:2};
@@ -8392,7 +8393,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.22-193";
+const APP_VERSION="2026.12.22-194";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){

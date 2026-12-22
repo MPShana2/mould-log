@@ -1,5 +1,5 @@
 // GT Hub service worker: lets the app open offline and install as an app.
-const VERSION="mould-log-v216";
+const VERSION="mould-log-v217";
 const LIBS="mould-log-libs"; // Firebase and fonts: kept across app versions (their addresses change when they do)
 const THUMBS="gt-thumbs";    // small copies of Drive photo thumbnails, kept across app versions for offline use
 const THUMB_MAX=15000; // thumbnails (about 30 KB each): room for completed jobs too
@@ -93,7 +93,7 @@ const kvPut=(k,v)=>idbDo(kvDb(),"kv","readwrite",s=>s.put(v,k)).catch(()=>{});
 const kvDel=k=>idbDo(kvDb(),"kv","readwrite",s=>s.delete(k)).catch(()=>{});
 const dq=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
 // Which folder is a work order's: the same rules as the app's (see folderNums there)
-const folderNums=name=>{const m=String(name||"").match(/^\s*#\s*(T?\d+(?:\s*[&+,/]\s*#?\s*T?\d+)*)/i);return m?m[1].toUpperCase().split(/[^T\d]+/).filter(Boolean):null};
+const folderNums=name=>{const m=String(name||"").match(/^\s*#\s*(T?\d+(?:\.\d+)?(?:\s*[&+,/]\s*#?\s*T?\d+(?:\.\d+)?)*)/i);return m?m[1].toUpperCase().split(/[^T\d.]+/).filter(Boolean):null};
 function folderIsFor(name,num){const own=folderNums(name);if(own)return own.includes(String(num).toUpperCase());
   return (/^T/.test(num)?new RegExp(`^${num}([^0-9A-Za-z]|$)`,"i"):new RegExp(`(^|[^0-9])${num}([^0-9]|$)`)).test(String(name||""))}
 const folderRank=f=>{const n=folderNums(f.name);return !n?0:n.length>1?1:2};
