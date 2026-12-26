@@ -6,7 +6,8 @@
 const MACHINES=[
   {id:"hafco-mill",name:"Hafco turret mill",note:"BM series, exact model to be confirmed"},
   {id:"proth-grinder",name:"Proth surface grinder",note:"PSGS-3060AH, model to be confirmed"},
-  {id:"strathclyde-edm",name:"Strathclyde EDM",note:"STH 70-50"}
+  {id:"strathclyde-edm",name:"Strathclyde EDM",note:"STH 70-50"},
+  {id:"js-540-grinder",name:"Jones & Shipman 540 grinder",note:"Surface grinder, spindle type to be confirmed"}
 ];
 let machLog=[],machState="wait",machCur=null; // wait: still loading · ready · off: the database refused it
 const machSubs=new Set();
