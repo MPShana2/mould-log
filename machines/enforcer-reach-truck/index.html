@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Enforcer reach truck operator guide</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../guide.css"></head><body>
+<header class="top"><button id="leave" hidden>← Machines</button><h1>Enforcer reach truck operator guide</h1><nav aria-label="Sections"><a href="#schedule">Daily check</a><a href="#checklist">All steps</a><a href="#lubrication">Battery and supplies</a><a href="#faults">Fault finder</a><a href="#about">About your forklift</a></nav></header>
+<main>
+<section class="work" id="guide" aria-label="Step by step guide">
+ <div id="stage"><div id="wait">Loading the 3D model…</div>
+  <div id="pick" hidden></div>
+  <div class="tools" id="tools"><button id="play" aria-pressed="true">Pause</button><button id="xr" aria-pressed="false">See inside</button><button data-v="F" class="wide">Front</button><button data-v="L" class="wide">Left</button><button data-v="R" class="wide">Right</button><button data-v="B" class="wide">Back</button><button data-v="T" class="wide">Top</button><button id="home">Whole machine</button></div>
+ </div>
+ <div id="panel"></div>
+</section>
+
+<section class="band" id="schedule"><h2>Daily check and what is due</h2><p class="lead"><span>Put your initials in a step above once, and this device remembers them. Press “Done” beside each item that passes. The date and initials are saved, and the daily items come due again the next day. If anything fails, do not press Done. Tag the truck out. Your hire company’s own checklist or manual wins over this one.</span></p><div class="sch" id="sch"></div></section>
+
+<section class="band tint" id="checklist"><h2>All the steps</h2><p class="lead"><span>Tap a step to see it on the model. Tick steps here as a new driver learns the truck. For the daily check, use the list above.</span></p>
+ <div class="prog"><i id="bar"></i></div>
+ <div class="row"><b id="count"></b><span class="saved" id="where"></span></div>
+ <div class="row"><button id="csv" hidden>Download the record</button><button id="fresh">File this list and start again</button></div>
+ <div id="ask" hidden><p id="askt"></p><div class="row"><button class="main" id="yes">Yes, file it</button><button id="no">Cancel</button></div></div>
+ <div class="phs" id="phs"></div><div id="old"></div>
+</section>
+
+<section class="band" id="lubrication"><h2>What you look after, and what you leave alone</h2><p class="lead"><span>You look after the battery water and keep it clean. Oil, grease and chain work belong to the service company.</span></p>
+ <table class="stack"><thead><tr><th>Place</th><th>Point</th><th>Use</th><th>How often</th><th>Source</th></tr></thead><tbody id="lub"></tbody></table>
+ <div class="three" id="shop"></div></section>
+
+<section class="band tint" id="faults"><h2>Fault finder</h2><p class="lead"><span>What you can check yourself, and when to stop and call the service company.</span></p><table class="stack"><thead><tr><th>Symptom</th><th>Likely causes</th><th>Start with</th><th>Source</th></tr></thead><tbody id="flt"></tbody></table></section>
+
+<section class="band" id="about"><h2>About your forklift and these instructions</h2>
+ <div class="three">
+  <div><h3>What it is</h3><p>An Enforcer 1.6 tonne battery electric reach truck, model RTBMJE16-08PBVS, built in 2025. It is hired, and the servicing is done by others. So this guide covers what the operator does, not repairs.</p></div>
+  <div><h3>This is not from an Enforcer manual</h3><p>No operator’s manual for this model turned up online. The steps come from WorkSafe Victoria, SafeWork NSW, the manuals of two similar trucks, a battery watering kit and general practice. The manual for your truck wins wherever it differs.</p></div>
+  <div><h3>What to check on the machine</h3><ul><li>The battery label: type, voltage and what it says about water</li><li>The brand on the water hose and gun, and whether there is a flow indicator</li><li>What water the gun should be connected to</li><li>Whether the hire company wants you to top up the water</li><li>What each lever, pedal and button does</li><li>How the park brake works</li><li>Which lights, beeper and camera it has</li><li>The charger’s own instructions</li><li>The service phone number</li></ul></div>
+  <div><h3>How to read the source notes</h3><p>Every line says where it came from. The guide or manual and page are named. “General practice” means none of the sources cover it.</p></div>
+  <div><h3>About the 3D model</h3><p>The shape, colours, mast, forks, seat and guard follow your photos. The battery layout, water hose and gun, drive wheel, levers, lights and charger are a general layout, not a drawing of yours.</p></div>
+  <div><h3>Sources used</h3><ul id="srcs"></ul></div>
+ </div></section>
+</main>
+<script src="data.js"></script><script src="../guide.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf"></script>
+<script src="../kit.js"></script><script src="model.js"></script><script>startModel()</script>
+</body></html>

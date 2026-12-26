@@ -9,7 +9,8 @@ const MACHINES=[
   {id:"strathclyde-edm",name:"Strathclyde EDM",note:"STH 70-50"},
   {id:"js-540-grinder",name:"Jones & Shipman 540 grinder",note:"Surface grinder, spindle type to be confirmed"},
   {id:"jakobsen-grinder",name:"Jakobsen surface grinder",note:"Model to be confirmed, looks like an SJ24"},
-  {id:"toolmaster-lathe",name:"Toolmaster lathe",note:"Model to be confirmed"}
+  {id:"toolmaster-lathe",name:"Toolmaster lathe",note:"Model to be confirmed"},
+  {id:"enforcer-reach-truck",name:"Enforcer reach truck",note:"RTBMJE16-08PBVS, hired. Operator guide",tally:"Guide"}
 ];
 let machLog=[],machState="wait",machCur=null; // wait: still loading · ready · off: the database refused it
 const machSubs=new Set();
@@ -64,7 +65,7 @@ function renderMach(){const el=$("#machlist");if(!el||$("#v-mach").hidden)return
       :u.late.length?`<span class="late">${u.late.length} job${u.late.length===1?"":"s"} due: ${esc(u.late.slice(0,3).map(x=>x[1]).join(", "))}${u.late.length>3?"…":""}</span>`
       :u.none===u.n?`<span>No jobs with a due date logged yet</span>`:`<span>Next job due ${esc(machDay(u.next))}</span>`;
     return `<button type="button" class="machrow" data-mach="${esc(m.id)}"><b>${esc(m.name)}</b><small>${esc(m.note)}</small>
-      <span class="machbar"><i style="width:${done/tot*100}%"></i></span><span>Full service: ${done} of ${tot} steps done${past?` · last filed ${esc(machDay(past))}`:""}</span>${due}</button>`}).join("");
+      <span class="machbar"><i style="width:${done/tot*100}%"></i></span><span>${esc(m.tally||"Full service")}: ${done} of ${tot} steps done${past?` · last filed ${esc(machDay(past))}`:""}</span>${due}</button>`}).join("");
   MACHINES.filter(m=>!m.d).forEach(m=>machLoad(m).then(renderMach,()=>{}))}
 $("#machlist").addEventListener("click",e=>{const b=e.target.closest("[data-mach]");if(!b)return;
   if(appStale){toast("GT Hub has a new version. Tap Reload at the top, then open the guide.");return}
