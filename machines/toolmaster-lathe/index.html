@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Toolmaster lathe service guide</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../guide.css"></head><body>
+<header class="top"><button id="leave" hidden>← Machines</button><h1>Toolmaster lathe service guide</h1><nav aria-label="Sections"><a href="#checklist">Checklist</a><a href="#schedule">When to do it</a><a href="#lubrication">Lubrication</a><a href="#faults">Fault finder</a><a href="#about">About your lathe</a></nav></header>
+<main>
+<section class="work" id="guide" aria-label="Step by step guide">
+ <div id="stage"><div id="wait">Loading the 3D model…</div>
+  <div id="pick" hidden></div>
+  <div class="tools" id="tools"><button id="play" aria-pressed="true">Pause</button><button id="xr" aria-pressed="false">See inside</button><button data-v="F" class="wide">Front</button><button data-v="L" class="wide">Left</button><button data-v="R" class="wide">Right</button><button data-v="B" class="wide">Back</button><button data-v="T" class="wide">Top</button><button id="home">Whole machine</button></div>
+ </div>
+ <div id="panel"></div>
+</section>
+
+<section class="band" id="checklist"><h2>Full service checklist</h2><p class="lead"><span>Do the stages in order for this first service. Tap a step name to see it on the model.</span></p>
+ <div class="prog"><i id="bar"></i></div>
+ <div class="row"><b id="count"></b><span class="saved" id="where"></span></div>
+ <div class="row"><button id="csv" hidden>Download the record</button><button id="fresh">Finish and start a new service</button></div>
+ <div id="ask" hidden><p id="askt"></p><div class="row"><button class="main" id="yes">Yes, file it</button><button id="no">Cancel</button></div></div>
+ <div class="phs" id="phs"></div><div id="old"></div>
+</section>
+
+<section class="band tint" id="schedule"><h2>When to do it from now on</h2><p class="lead"><span>Press “Done” each time and the next due date works itself out. These intervals come from the manual for a similar lathe and general practice, not from Toolmaster. If your machine has its own chart, that chart wins.</span></p><div class="sch" id="sch"></div></section>
+
+<section class="band" id="lubrication"><h2>What oil goes where</h2><p class="lead"><span>The headstock, gearbox and apron each hold their own oil. The one shot pump holds way oil. Read the plates on the machine before you buy any.</span></p>
+ <table class="stack"><thead><tr><th>Place</th><th>Point</th><th>Use</th><th>How often</th><th>Source</th></tr></thead><tbody id="lub"></tbody></table>
+ <div class="three" id="shop"></div></section>
+
+<section class="band tint" id="faults"><h2>Fault finder</h2><p class="lead"><span>Based on the fault pages in the Hafco CL-510 manual and general practice.</span></p><table class="stack"><thead><tr><th>Symptom</th><th>Likely causes</th><th>Start with</th><th>Source</th></tr></thead><tbody id="flt"></tbody></table></section>
+
+<section class="band" id="about"><h2>About your lathe and these instructions</h2>
+ <div class="three">
+  <div><h3>What it is</h3><p>A Toolmaster geared head lathe with speeds from 30 to 2000 rpm, a two axis readout and a one shot oil pump. The model is not confirmed yet, because no plate shows in the photos.</p></div>
+  <div><h3>This is not from a Toolmaster manual</h3><p>The steps come mostly from the Hafco CL-510 manual, a similar lathe sold in Australia. WorkSafe Victoria’s lathe guidance, one Grizzly inspection record and general practice fill the gaps. Oil points and settings can differ on yours.</p></div>
+  <div><h3>What to check on the machine</h3><ul><li>The model, serial number and voltage</li><li>The headstock oil named on the plate</li><li>What the LUB lever changes</li><li>What the two small levers on the headstock do</li><li>Where the filler and drain plugs are</li><li>Whether it has a foot brake</li><li>Where the main switch and coolant tank are</li></ul></div>
+  <div><h3>How to read the source notes</h3><p>Every line says where it came from. The manual and page are named. “General practice” means none of the sources cover it.</p></div>
+  <div><h3>About the 3D model</h3><p>The front, chuck, carriage, toolpost and controls follow your machine. The tailstock, gears, motor, brake, cabinet and coolant tank are a general layout, not a drawing of yours.</p></div>
+  <div><h3>Manuals used</h3><ul id="srcs"></ul></div>
+ </div></section>
+</main>
+<script src="data.js"></script><script src="../guide.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf"></script>
+<script src="../kit.js"></script><script src="model.js"></script><script>startModel()</script>
+</body></html>

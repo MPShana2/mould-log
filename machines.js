@@ -8,7 +8,8 @@ const MACHINES=[
   {id:"proth-grinder",name:"Proth surface grinder",note:"PSGS-3060AH, model to be confirmed"},
   {id:"strathclyde-edm",name:"Strathclyde EDM",note:"STH 70-50"},
   {id:"js-540-grinder",name:"Jones & Shipman 540 grinder",note:"Surface grinder, spindle type to be confirmed"},
-  {id:"jakobsen-grinder",name:"Jakobsen surface grinder",note:"Model to be confirmed, looks like an SJ24"}
+  {id:"jakobsen-grinder",name:"Jakobsen surface grinder",note:"Model to be confirmed, looks like an SJ24"},
+  {id:"toolmaster-lathe",name:"Toolmaster lathe",note:"Model to be confirmed"}
 ];
 let machLog=[],machState="wait",machCur=null; // wait: still loading · ready · off: the database refused it
 const machSubs=new Set();
