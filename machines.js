@@ -5,7 +5,8 @@
 // To add a machine: put its folder in machines/, add it to MACHINES here, and add its files to SHELL in sw.js.
 const MACHINES=[
   {id:"hafco-mill",name:"Hafco turret mill",note:"BM series, exact model to be confirmed"},
-  {id:"proth-grinder",name:"Proth surface grinder",note:"PSGS-3060AH, model to be confirmed"}
+  {id:"proth-grinder",name:"Proth surface grinder",note:"PSGS-3060AH, model to be confirmed"},
+  {id:"strathclyde-edm",name:"Strathclyde EDM",note:"STH 70-50"}
 ];
 let machLog=[],machState="wait",machCur=null; // wait: still loading · ready · off: the database refused it
 const machSubs=new Set();
