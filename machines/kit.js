@@ -16,7 +16,7 @@ const sun=new T.DirectionalLight(0xffffff,1.05); sun.position.set(2.2,4.2,3); su
 Object.assign(sun.shadow.camera,{left:-2.4,right:2.4,top:2.6,bottom:-1.6,near:.5,far:10}); sun.shadow.bias=-.0006; sun.shadow.normalBias=.01; scene.add(sun);
 const fill=new T.DirectionalLight(0xdfeaff,.3); fill.position.set(-3,2,-2); scene.add(fill);
 
-const C={cream:0xe4dfcb,cast:0xd9d4c0,steel:0xaeb4b8,dark:0x2b3035,iron:0x6f767b,brass:0xc79a3d,copper:0xc0713f,rubber:0x2c2f32,white:0xf0efe9,red:0xc9202a,green:0x2f8f4e,yellow:0xffcf1f,chrome:0xdfe3e6,oil:0xe0a52a,splash:0x4b5156,wheel:0xd3d0cc,blue:0x3d79a8,grey:0x5b6670};
+const C={cream:0xe4dfcb,cast:0xd9d4c0,steel:0xaeb4b8,dark:0x2b3035,iron:0x6f767b,brass:0xa8925c,copper:0xc0713f,rubber:0x2c2f32,white:0xf0efe9,red:0xc9202a,green:0x2f8f4e,yellow:0xffcf1f,chrome:0xdfe3e6,oil:0xe0a52a,splash:0x4b5156,wheel:0xd3d0cc,blue:0x3d79a8,grey:0x5b6670};
 const METAL=[C.steel,C.chrome,C.brass,C.iron,C.copper], PI=Math.PI, S=Math.sin;
 const root=new T.Group(); scene.add(root);
 const parts={}, HI=new T.Color(0xffa000).convertSRGBToLinear();

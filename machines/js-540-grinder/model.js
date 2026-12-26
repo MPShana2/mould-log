@@ -66,7 +66,7 @@ part('cables'); tube([[-.36,.63,.24],[-.42,.8,.05],[-.36,1.0,-.45],[-.2,1.05,-.7
 
 /* ---------- hydraulic unit in the base, slides out at the back ---------- */
 part('hydtank',gTank); for(const [w,d,x,z] of[[.4,.008,0,-.5],[.4,.008,0,-.06],[.008,.44,-.2,-.28],[.008,.44,.2,-.28]])box(w,.2,d,x,.2,z,C.cream,{r:.001}); box(.4,.008,.44,0,.105,-.28,C.cream,{r:.001}); box(.385,.004,.425,0,.245,-.28,C.oil,{r:0,ed:0,sh:0});
-part('hydmotor',gTank); motor(.065,.16,'x',-.06,.43,-.36,DK); box(.36,.012,.3,0,.33,-.34,C.cast,{r:.002});
+part('hydmotor',gTank); motor(.065,.16,'x',-.06,.43,-.36,DK); box(.36,.012,.15,0,.33,-.41,C.cast,{r:.002});
 part('pump',gTank); box(.07,.08,.08,.07,.27,-.22,C.iron,{r:.004}); cyl(.01,.1,'x',.12,.27,-.22,C.steel); cyl(.007,.09,'y',.05,.2,-.22,C.steel);
 part('chain',gTank); cyl(.026,.012,'x',.14,.43,-.36,C.iron,{n:14}); cyl(.026,.012,'x',.14,.27,-.22,C.iron,{n:14}); cyl(.01,.1,'x',.08,.43,-.36,C.steel); { const a=Math.atan2(.16,-.14),nx=Math.sin(a)*.026,ny=-Math.cos(a)*.026; for(const s of[-1,1])rod(V(.14,.43+s*.026*Math.cos(a),-.36+s*.026*Math.sin(a)),V(.14,.27+s*.026*Math.cos(a),-.22+s*.026*Math.sin(a)),.005,C.brass); }
 part('basket',gTank); cyl(.045,.09,'y',-.11,.25,-.15,0xc9b06a,{n:28}); ring(.046,.004,'y',-.11,.296,-.15,C.steel);
@@ -81,13 +81,15 @@ part('coolant'); for(const [w,d,x,z] of[[.3,.006,0,-.2],[.3,.006,0,.2],[.006,.4,
 part('coolpump'); box(.14,.012,.16,-.8,.415,.2,C.steel,{r:.002}); motor(.05,.1,'y',-.8,.48,.2,0x7d868c); cyl(.02,.24,'y',-.8,.28,.2,C.iron); tube([[-.8,.38,.14],[-.7,.6,-.05],[-.42,1.0,-.36],[-.1,1.52,-.3],[.05,1.5,-.12],[.13,1.42,-.02]],.009,C.rubber);
 
 /* ---------- movement ---------- */
-const {A:GA,yMove,gSpin}=g, tank=k=>{gTank.position.z=-.62*k;P1('rearcover').visible=k<.02;parts.hoses.forEach(q=>q.visible=k<.02)};
+prop('trolley',()=>{box(.5,.03,.54,0,.32,0,0x3d79a8,{r:.004});for(const x of[-.21,.21])for(const z of[-.22,.22]){cyl(.012,.26,'y',x,.18,z,C.steel);cyl(.035,.025,'x',x,.035,z,C.rubber)}});
+const drained=parts.hydtank[0].children.slice(-1)[0];
+const {A:GA,yMove,gSpin}=g, tank=k=>{gTank.position.set(0,.24*k,-.62*k);if(k>.02)show('trolley',0,.24*k-.24,-.9);if(k>.9)drained.visible=false;P1('rearcover').visible=k<.02;parts.hoses.forEach(q=>q.visible=k<.02)};
 const oilUp=(t,s=.35)=>{run(lines.up,t,5,s);run(lines.back,t,5,s)}, ways=t=>{for(let i=0;i<4;i++)run(lines['w'+i],t,3,.3,.8)};
 const cover=k=>{P1('beltcover').position.set(0,.0,-.36*k);P1('beltcover').visible=k<.98};
 const A=Object.assign(GA,{
- tankout(t){tank(there(cyc(t,7)))}, tanktool(t,n,id){tank(ez(t/1.4));if(t>1.2)slide(t*.8,id,n,.06)}, tankopen(t){tank(ez(t/1.4))}, basketout(t){tank(1);const k=there(cyc(t,5));P1('basket').position.y=k*.3}, 
- chainflex(t){tank(1);const m=parts.chain[0].children;const k=S(t*5)*.004;m[m.length-1].position.y+=0;P1('chain').position.y=k;const p=show('push',.2,.36,-.3-.62);p.rotation.y=PI/2-.6;p.position.set(.14,.35+k,-.17-.62+S(t*5)*.01)},
- tankpour(t){tank(1);const p=show('can',-.02,.36,-.75);p.scale.setScalar(1.8);for(let k=0;k<4;k++){const u=(t*1.6+k/4)%1;drop(V(-.02,.41-u*u*.16,-.75),1.2)}},
+ tankout(t){tank(there(cyc(t,7)))}, tanktool(t,n,id){tank(ez(t/1.4));if(t>1.2)if(id==='hydfilter')P1(id).position.set(.05,.26,0);slide(t*.8,id,n,.06)}, tankopen(t){tank(ez(t/1.4))}, basketout(t){tank(1);const k=there(cyc(t,5));P1('basket').position.set(-.04*k,k*.15,0)}, 
+ chainflex(t){tank(1);const k=S(t*5)*.004;P1('chain').position.y=k;const p=show('push',.2,.36,-.3-.62);p.rotation.y=PI/2-.6;p.position.set(.14,.36+k+.24,-.27-.62+S(t*5)*.01)},
+ tankpour(t){tank(1);drained.visible=true;const p=show('can',-.02,.6,-.75);p.scale.setScalar(1.8);for(let k=0;k<4;k++){const u=(t*1.6+k/4)%1;drop(V(-.02,.65-u*u*.16,-.75),1.2)}},
  beltoff(t){cover(ez(t/1.2))}, beltspin(t){cover(1);g.spin(t*1.5)}, belttool(t,n,id){cover(1);slide(t*.8,id,n,.03)}, belttwang(t){cover(1);const m=parts.belt[0];m.position.x=S(t*14)*.004*Math.exp(-(t%2)*2)},
  hydrun(t){oilUp(t);ways(t)}, wayoil(t){oilUp(t,.3);ways(t);slide(t*.4,'tableways','torch',.2);}, 
  tableoff(t){const k=there(cyc(t,6));const u=.28*k;['table','dogs','splash','chuck','chuckclamps','chucklever'].forEach(i=>parts[i].forEach(q=>q.position.y=q.userData.rp.y+u));parts.cylinder[1].position.y=0;gHead.position.y=.15;},
@@ -100,7 +102,7 @@ const A=Object.assign(GA,{
 return {A, home:{c:[-.1,.82,0],d:3.7}, settle:new Set(['tanktool','tankopen','beltoff','belttool','belttwang','beltspin']),
  INNER:'tableways crossways crossscrew vertscrew vertnut colways cylinder valve rack bearings hydtank hydmotor pump chain basket hydfilter waylines hoses belt pulley motorpulley headgib'.split(' '),
  ghost(ids,a){ if(/^(tank|basket|chainflex)/.test(a[0])||/^belt/.test(a[0]))return false; if(g.open(ids,a))return ids.includes('bearings')||ids.includes('headgib'); if(g.ghostNose(ids,a))return true; return null; },
- before:g.before,
+ before(t,on,an){drained.visible=true;g.before(t,on,an)},
  SPOT:Object.assign(g.SPOT,{base:[.1,.42,.37,'z'],levelbolts:[.33,.13,.3],coverR:[.255,.27,.373,'z'],column:[.26,1.2,-.52,'x'],colways:[.13,1.5,-.198,'z'],vertscrew:[0,1.4,-.285,'z'],crossways:[.17,.692,-.3],saddle:[-.1,.82,.32],tableways:[-.3,.79,.02],crossscrew:[.12,.7,.0],cylinder:[.46,.77,.09],valve:[.18,.81,.24],dirlever:[.13,.87,.36],speedlever:[.3,.875,.3],parkknob:[-.03,.88,.32],crosswheel:[.12,.71,.44,'z'],crossfeed:[.29,.84,.36],tablewheel:[-.24,.7,.49,'z'],rack:[-.3,.805,.232],downshaft:[.4,.69,.3],downwheel:[.4,.66,.56,'z'],microknob:[.4,.75,.58,'z'],table:[.46,.862,.14],dogs:[.38,.835,.25,'z'],splash:[-.35,.875,.1],chucklever:[.255,.93,.2],head:[0,1.46,-.05],headgib:[.183,1.24,-.17,'x'],bearings:[0,1.292,-.02],spindlesight:[.18,1.19,-.08,'x'],spindlefill:[.03,1.493,-.08],spindledrain:[.06,1.005,-.08,'-y'],pulley:[0,1.29,-.66],beltmotor:[.07,1.04,-.8,'x'],motorpulley:[0,1.04,-.66],dampers:[.09,.91,-.73],belt:[.048,1.12,-.66,'x'],beltcover:[.08,1.15,-.66,'x'],nozzle:[.155,1.32,.09],lamp:[-.165,1.36,.31,'z'],isobox:[-.36,.63,.26],isolator:[-.36,.56,.345,'z'],starter:[-.37,.37,.325,'z'],panel:[-.06,.55,.38,'z'],buttons:[.03,.51,.41,'z'],hydtank:[.12,.25,-.12],hydmotor:[-.06,.5,-.36],pump:[.07,.31,-.22],chain:[.147,.36,-.29,'x'],basket:[-.11,.3,-.15],hydfilter:[.05,.2,-.19],hoses:[.18,.5,.03],oilsight:[.303,.32,-.25,'x'],rearcover:[0,.35,-.572,'-z'],waylines:[.0,.785,.16],coolant:[-.85,.275,.02],coolpump:[-.8,.54,.2],cables:[-.42,.8,.05]}),
  DVIEW:{levelbolts:'FR',colways:'F',vertscrew:'F',head:'FR',headgib:'R',spindlesight:'R',spindlefill:'FR',spindledrain:'R',pulley:'RR',belt:'RR',beltmotor:'RR',motorpulley:'RR',dampers:'RR',beltcover:'RR',hydtank:'B',hydmotor:'B',pump:'RR',chain:'RR',basket:'B',hydfilter:'RR',rearcover:'B',oilsight:'R',hoses:'R',isolator:'FL',isobox:'FL',starter:'FL',panel:'F',buttons:'F',coolant:'FL',coolpump:'FL',chuck:'T',chucklever:'FR',wheel:'F',nut:'F',flange:'F',weights:'F',taper:'F',guard:'F',guarddoor:'F',spindle:'F',crosswheel:'F',tablewheel:'F',downwheel:'FR',microknob:'FR',dogs:'F',dirlever:'FR',speedlever:'FR',parkknob:'F',lamp:'F',column:'R',cables:'L',waylines:'FL',tableways:'FL',crossways:'FL',rack:'F',valve:'FR'}};
 }); }

@@ -211,12 +211,12 @@ const STEPS = [
  why:'Sludge at the bottom sits right beside the pump inlet. Owners find it in most of these machines.',
  need:['Hand pump','Drum','Lint free cloth, no cotton waste','Spanners','Drip trays'],
  L:[
-  ['Take off the cover at the base and look at how the tank comes out on yours.','rearcover','off:rearcover:0,.1,-.4','B@1.9','GP'],
-  ['Pump the oil out into a drum.','hydtank','tanktool:vac:hydtank','B@1.7','GP'],
+  ['Take off the cover at the base and look at how the tank comes out on yours.','rearcover','off:rearcover:0,.1,-.4','RR@1.9','GP'],
+  ['Pump the oil out into a drum.','hydtank','tanktool:vac:hydtank','RR@1.7','GP'],
   ['Mark the two hoses, then undo them. Cap the ends.','hoses','spanner:hoses','R@1.6','F'],
-  ['Slide the tank out.','hydtank hydmotor pump','tankout','B@2.1','F'],
-  ['Wipe out the sludge with lint free cloth. Look for metal flakes and water.','hydtank','tanktool:rag:hydtank','B@1.6','GP'],
-  ['Send the old oil to oil recycling.','hydtank','tankopen','B@1.9','GP']],
+  ['Slide the tank out.','hydtank hydmotor pump','tankout','RR@2','F'],
+  ['Wipe out the sludge with lint free cloth. Look for metal flakes and water.','hydtank','tanktool:rag:hydtank','RR@1.6','GP'],
+  ['Send the old oil to oil recycling.','hydtank','tankopen','RR@1.6','GP']],
  ok:'Tank clean to bare metal or sound paint, hoses marked and capped.',
  rec:[['found','What was in the tank']]},
 
@@ -225,9 +225,9 @@ const STEPS = [
  why:'A blocked filter makes the table slow and jerky, and starves the ways of oil.',
  need:['Parts washer or safe solvent','Soft brush','New filter if damaged'],
  L:[
-  ['Lift out the gauze basket and wash it.','basket','basketout','B@1.5','F'],
+  ['Lift out the gauze basket and wash it.','basket','basketout','RR@1.6','F'],
   ['Take off the filter. Wash it if it is mesh. Replace it if it is paper, torn or will not come clean.','hydfilter','tanktool:brush:hydfilter','RR@1.5','F'],
-  ['Blow the mesh dry from the clean side, away from the machine.','hydfilter basket','tankopen','B@1.6','HB-24'],
+  ['Blow the mesh dry from the clean side, away from the machine.','hydfilter basket','tanktool:torch:hydfilter','RR@1.5','HB-24'],
   ['Refit both and check the pump inlet joint is tight. A loose joint sucks in air.','pump hydfilter','tanktool:spanner:pump','RR@1.5','HB-24']],
  ok:'You can see light evenly through the mesh, and the inlet joint is tight.'},
 
@@ -239,7 +239,7 @@ const STEPS = [
   ['Press the chain in the middle of its run. An owner quotes about 5 mm of slack.','chain','chainflex','RR@1.3','F'],
   ['To change it, loosen the motor or pump mounting, move it, tighten and measure again.','hydmotor chain','tanktool:spanner:hydmotor','RR@1.5','GP'],
   ['Look for stiff links, hooked teeth and loose grub screws in both sprockets.','chain','tanktool:torch:chain','RR@1.2','GP'],
-  ['Vacuum the motor and turn it by hand. It should turn smoothly.','hydmotor','tanktool:vac:hydmotor','B@1.6','GP']],
+  ['Vacuum the motor and turn it by hand. It should turn smoothly.','hydmotor','tanktool:vac:hydmotor','RR@1.6','GP']],
  ok:'About 5 mm of slack, straight teeth and a motor that turns smoothly.',
  rec:[['slack','Chain slack','mm']]},
 
@@ -250,8 +250,8 @@ const STEPS = [
  L:[
   ['Check both hoses for cracks, bulges and soft spots. Replace them if in doubt.','hoses','torch:hoses','R@1.6','GP'],
   ['Slide the tank in, join the hoses to their marks and tighten with two spanners.','hydtank hoses','spanner:hoses','R@1.7','GP'],
-  ['Fill through a strainer to the mark. Write the oil name and date on the machine.','hydtank','tankpour','B@1.6','GP'],
-  ['Refit the cover.','rearcover','pulse','B@1.9','GP'],
+  ['Fill through a strainer to the mark. Write the oil name and date on the machine.','hydtank','tankpour','RR@1.6','GP'],
+  ['Refit the cover.','rearcover','pulse','RR@1.9','GP'],
   ['Check the valve and its joints under the saddle for wet oil.','valve hoses','torch:valve','FR@1.5','F']],
  ok:'Full to the mark, dry joints, and the oil name is on the machine.',
  rec:[['grade','Oil used'],['litres','Litres','L']]},
