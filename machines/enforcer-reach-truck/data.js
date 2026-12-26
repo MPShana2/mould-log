@@ -172,7 +172,7 @@ const STEPS=[
  ['Keep people out from under the forks, and out of the gap between mast and body.','forks mast','zone','FL@5','H21'],
  ['Keep your arms and feet inside the truck. Slow right down for corners.','seat step','pulse','RB@2.8','H21'],
  ['No passengers, and nobody rides on the forks or a pallet.','forks','pulse','FL@2.8','N2']],
- ok:'Mast back, load low, belt on, people clear.',note:'Lifting a person needs an approved work platform that is listed on the plate, forward tilt locked out, a risk assessment and height training. Do not do it without the hire company’s advice.'},
+ ok:'Mast back, load low, belt on, people clear.',note:'Lifting a person needs an approved work platform that is listed on the plate, every hydraulic control except lift and lower physically locked out as the plate says, a risk assessment and height training. Do not do it without the hire company’s advice.'},
 
 {id:'when',ph:'e',t:'Know when to charge',who:'Operator',why:'Running a battery flat shortens its life.',need:['Nothing extra'],
  L:[['Charge when the display is down to about 30%. Do not wait for it to go flat.','display','pulse','RC@.8','E5'],
