@@ -139,8 +139,8 @@ const STEPS = [
   ['Put the feed lever and thread lever in their off positions.','feedlever halfnut','pulse','F@1.2','L17'],
   ['Turn the main switch off, then unplug the machine or lock off its wall isolator.','isolator','isolate','BL@1.4','L35'],
   ['Fit your own padlock and a tag with your name and the date.','isolator','padlock','BL@1.2','GP'],
-  ['Release the red stop, press start and jog, and move the start lever. Nothing should turn.','startbtn jogbtn startlever','startlever','F@2','GP'],
-  ['Take the chuck key out of the chuck. It stays out except when your hand is on it.','chuck','guardopen','FR@1.4','V']],
+  ['Take the chuck key out of the chuck. It stays out except when your hand is on it.','chuck','guardopen','FR@1.4','V'],
+  ['Release the red stop, press start and jog, and move the start lever. Nothing should turn.','startbtn jogbtn startlever','startlever','F@2','GP']],
  ok:'Locked, tagged, and nothing turns.'},
 
 {id:'clean',ph:'b',t:'Clear the chips and wash the machine down',who:'Operator',
@@ -416,8 +416,8 @@ const STEPS = [
  need:['Eye protection','Stopwatch'],
  L:[
   ['Count your tools, refit every cover, then take off your lock and turn the power on.','isolator endcover basecover','isolateon','BL@2.2','GP'],
-  ['Pick a low speed, near 120 rpm. Turn the chuck by hand while you move the levers.','speedlevers chuck','speedchange','F@1.6','L30'],
-  ['Shut the guard and start the spindle. The top of the chuck should turn toward you.','startlever chuck','startlever','FR@2','L17'],
+  ['Keep the red stop pushed in and pick a low speed, near 120 rpm. Turn the chuck by hand while you move the levers.','speedlevers chuck','speedchange','F@1.6','L30'],
+  ['Shut the guard, release the red stop and start the spindle. The top of the chuck should turn toward you.','startlever chuck','startlever','FR@2','L17'],
   ['Push the red stop. The spindle must stop, and must not start again until you release the button.','estop chuck','estoptest','F@1.6','L17'],
   ['Stop the spindle, lift the guard, and try to start it. It must not turn.','chuckguard startlever','guardtest','FR@2','L17'],
   ['Turn the main switch off and on again with the start lever left on. The spindle must not start by itself.','isolator startlever','isolate','BL@2.2','GP']],
