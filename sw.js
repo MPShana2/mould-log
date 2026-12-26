@@ -1,13 +1,17 @@
 // GT Hub service worker: lets the app open offline and install as an app.
-const VERSION="mould-log-v217";
+const VERSION="mould-log-v218";
 const LIBS="mould-log-libs"; // Firebase and fonts: kept across app versions (their addresses change when they do)
 const THUMBS="gt-thumbs";    // small copies of Drive photo thumbnails, kept across app versions for offline use
 const THUMB_MAX=15000; // thumbnails (about 30 KB each): room for completed jobs too
-const SHELL=["./","index.html","report.js","wiring.js","diarium.js","sheetimport.js","config.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/favicon.svg","icons/favicon-32.png","icons/apple-touch-icon.png","icons/badge-96.png"];
+const SHELL=["./","index.html","report.js","wiring.js","diarium.js","sheetimport.js","machines.js","machines/guide.js","machines/guide.css","machines/hafco-mill/index.html","machines/hafco-mill/data.js","machines/hafco-mill/model.js","config.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/favicon.svg","icons/favicon-32.png","icons/apple-touch-icon.png","icons/badge-96.png"];
+// The 3D library for the machine guides, fetched ahead so a guide opens with no signal. Kept across versions, and an
+// install never fails because of it
+const LIB3D=["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"];
+const keep3d=()=>caches.open(LIBS).then(c=>Promise.all(LIB3D.map(async u=>{if(await c.match(u))return;const r=await fetch(u);if(r.ok)await c.put(u,r)}))).catch(()=>{});
 // Each release changes VERSION, so the browser installs this worker afresh and it downloads the new app files here
 // (bypassing the browser's HTTP cache). Opening the app then never waits on the network.
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!==LIBS&&k!==THUMBS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!==LIBS&&k!==THUMBS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));keep3d()});
 // Photos shared to GT Hub from another app (e.g. Google Photos) arrive here; they wait in the
 // "mouldlog-share" store until the app shows the "pick a work order" screen
 function shareDb(){return new Promise((res,rej)=>{const r=indexedDB.open("mouldlog-share",1);r.onupgradeneeded=()=>r.result.createObjectStore("inbox",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -34,13 +38,13 @@ self.addEventListener("fetch",e=>{
   // a shared, view-only work order page, and the public About / privacy pages, are always fetched fresh (and never swapped for the app)
   if(url.origin===self.location.origin&&/\/(view|about|privacy)\.html$/.test(url.pathname))return;
   if(url.origin===self.location.origin){
-    const nav=req.mode==="navigate";
+    const nav=req.mode==="navigate"&&req.destination!=="iframe"; // (a machine guide opens in a frame: that's its own page, not the app)
     e.respondWith(caches.open(VERSION).then(c=>c.match(nav?"index.html":req,{ignoreSearch:nav}).then(hit=>hit||
-      fetch(req).then(res=>{if(res.ok&&!nav)c.put(req,res.clone());return res}).catch(()=>c.match("index.html")))));
+      fetch(req).then(res=>{if(res.ok&&!nav)c.put(req,res.clone());return res}).catch(()=>url.pathname.includes("/machines/")?Response.error():c.match("index.html")))));
     return;
   }
   // Versioned libraries and fonts: use the saved copy, fetch once
-  if(url.hostname==="www.gstatic.com"&&url.pathname.startsWith("/firebasejs/")||url.hostname==="fonts.googleapis.com"||url.hostname==="fonts.gstatic.com"){
+  if(url.hostname==="www.gstatic.com"&&url.pathname.startsWith("/firebasejs/")||LIB3D.includes(url.href)||url.hostname==="fonts.googleapis.com"||url.hostname==="fonts.gstatic.com"){
     e.respondWith(caches.match(req).then(r=>r||fetch(req).then(res=>{if(res.ok||res.type==="opaque"){const copy=res.clone();caches.open(LIBS).then(c=>c.put(req,copy))}return res})));
   }
 });

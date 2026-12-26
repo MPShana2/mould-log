@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hafco mill service guide</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../guide.css"></head><body>
+<header class="top"><button id="leave" hidden>← Machines</button><h1>Hafco mill service guide</h1><nav aria-label="Sections"><a href="#checklist">Checklist</a><a href="#schedule">When to do it</a><a href="#lubrication">Lubrication</a><a href="#faults">Fault finder</a><a href="#about">About your mill</a></nav></header>
+<main>
+<section class="work" id="guide" aria-label="Step by step guide">
+ <div id="stage"><div id="wait">Loading the 3D model…</div>
+  <div id="pick" hidden></div>
+  <div class="tools" id="tools"><button id="play" aria-pressed="true">Pause</button><button id="xr" aria-pressed="false">See inside</button><button data-v="F" class="wide">Front</button><button data-v="L" class="wide">Left</button><button data-v="R" class="wide">Right</button><button data-v="B" class="wide">Back</button><button data-v="T" class="wide">Top</button><button id="home">Whole mill</button></div>
+ </div>
+ <div id="panel"></div>
+</section>
+
+<section class="band" id="checklist"><h2>Full service checklist</h2><p class="lead"><span>Do the stages in order for this first service. Tap a step name to see it on the model.</span></p>
+ <div class="prog"><i id="bar"></i></div>
+ <div class="row"><b id="count"></b><span class="saved" id="where"></span></div>
+ <div class="row"><button id="csv" hidden>Download the record</button><button id="fresh">Finish and start a new service</button></div>
+ <div id="ask" hidden><p id="askt"></p><div class="row"><button class="main" id="yes">Yes, file it</button><button id="no">Cancel</button></div></div>
+ <div class="phs" id="phs"></div><div id="old"></div>
+</section>
+
+<section class="band tint" id="schedule"><h2>When to do it from now on</h2><p class="lead"><span>Press “Done” each time and the next due date works itself out. Hourly, daily and weekly oiling comes from the Hafco manual. Where Hafco only says “periodically”, the interval is my suggestion. Monthly and longer intervals are general practice for a mill in regular use, so shorten them if yours works hard.</span></p><div class="sch" id="sch"></div></section>
+
+<section class="band" id="lubrication"><h2>What oil goes where</h2><p class="lead"><span>Two oils and one grease cover the machine. Never put way oil or grease in the spindle cup.</span></p>
+ <table class="stack"><thead><tr><th>Place</th><th>Point</th><th>Use</th><th>How often</th><th>Source</th></tr></thead><tbody id="lub"></tbody></table>
+ <div class="three" id="shop"></div></section>
+
+<section class="band tint" id="faults"><h2>Fault finder</h2><p class="lead"><span>Based on the Hafco troubleshooting pages.</span></p><table class="stack"><thead><tr><th>Symptom</th><th>Likely causes</th><th>Start with</th><th>Source</th></tr></thead><tbody id="flt"></tbody></table></section>
+
+<section class="band" id="about"><h2>About your mill and these instructions</h2>
+ <div class="three">
+  <div><h3>What it looks like</h3><p>It matches the Hafco BM Series, closest to the BM-53VE or BM-63VE, but looks like an older version. The model number is still to be confirmed.</p></div>
+  <div><h3>What the nameplate will settle</h3><ul><li>Lead screws (BM-53VE) or ball screws (BM-63VE) on X and Y</li><li>Spindle taper and drawbar thread</li><li>Voltage and motor size</li><li>Whether the spindle bearings are oiled or grease packed</li></ul></div>
+  <div><h3>How to read the source notes</h3><p>Every line says where it came from. “General practice” means neither manual covers it, so treat any limit marked that way as a guide. Where the manuals disagree, the step says so.</p></div>
+  <div><h3>About the 3D model</h3><p>It is built from the machine’s general shape and the manual’s dimensions, not from factory drawings. Oil cup, gib screw and nut positions can differ on your machine. Check the figure named in the step.</p></div>
+  <div><h3>Manuals used</h3><ul id="srcs"></ul></div>
+ </div></section>
+</main>
+<script src="data.js"></script><script src="../guide.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf"></script>
+<script src="model.js"></script><script>startModel()</script>
+</body></html>
