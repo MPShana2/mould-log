@@ -92,6 +92,28 @@ h2{font-family:var(--display);font-size:19px;margin:0;text-wrap:balance}
 .field{display:flex;flex-direction:column}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:420px){.grid2.stack{grid-template-columns:1fr}}
+/* Review: a look back over any stretch of dates */
+.rvbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.rvbar>.field{flex:0 1 auto}.rvbar select{min-width:170px}#rv-dates{flex:1 1 100%}.rvbar>.btn{margin-left:auto}
+.rvtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.rvtiles>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.rvtiles span{display:block;font-size:12.5px;color:var(--muted);font-weight:600}.rvtiles b{display:block;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-.01em}.rvtiles small{display:block;font-size:12.5px;color:var(--muted)}
+.rvhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}.rvhead small,.rvch>small,.rvnote{font-size:12.5px;color:var(--muted)}
+.rvrow{border-top:1px solid var(--line)}.rvrow:first-child{border-top:0}
+.rvtop{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;align-items:baseline}
+.rvtop:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}.rvtop:hover .rvn{text-decoration:underline}
+.rvn{font-weight:600;overflow-wrap:anywhere}.rvb{grid-column:1/-1;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}.rvb u,.rvh u{display:block;height:100%;background:var(--accent);border-radius:0 3px 3px 0}
+.rvtop small{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+@media (min-width:900px){.rvtop{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px;column-gap:20px;padding:9px 0;align-items:center}.rvtop .rvn{grid-area:1/1}.rvtop small{grid-area:2/1}.rvtop .rvb{grid-area:1/2/3/3;height:10px}.rvtop>b{grid-area:1/3/3/4;text-align:right}}
+.rvjobs{display:flex;flex-direction:column;gap:2px;padding:0 0 12px 10px;margin-left:2px;border-left:2px solid var(--line)}
+.rvjobs>button[data-rvjob]{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:7px 8px;border-radius:8px;font-size:14px;align-items:baseline}.rvjobs>button[data-rvjob]:hover{background:var(--sunk)}.rvjobs>button[data-rvjob]:focus-visible{outline:2px solid var(--accent)}
+.rvjobs span{overflow-wrap:anywhere}.rvjobs small{display:block;font-size:12.5px;color:var(--muted)}.rvjobs>.linkish{align-self:flex-start;padding:6px 8px}
+.rvtwo{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}@media (min-width:760px){.panel.rvmon{display:grid;grid-template-columns:1fr 1fr;gap:28px}}
+.rvh{display:flex;flex-direction:column;gap:9px}.rvh>div{display:grid;grid-template-columns:minmax(84px,34%) minmax(0,1fr) 62px;gap:10px;align-items:center;font-size:14px}.rvh i{height:10px;background:var(--sunk);border-radius:3px;overflow:hidden}.rvh b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.rvch{display:flex;flex-direction:column;min-width:0}.rvcols{display:flex;gap:3px;height:170px;margin-top:auto;padding-top:10px}.rvcol{flex:1 1 0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;border-radius:4px}.rvcol:hover{background:var(--sunk)}
+.rvplot{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-height:0;border-bottom:1px solid var(--line)}.rvplot b{font-size:11.5px;font-weight:600;line-height:13px;flex:none}.rvplot i{width:min(24px,82%);background:var(--accent);border-radius:4px 4px 0 0;flex:none}.rvcol>span{font-size:11.5px;color:var(--muted);text-align:center;padding-top:3px;white-space:nowrap;overflow:hidden}
+.rvtext h4{font-size:14.5px;margin:14px 0 4px}.rvtext h4:first-child{margin-top:0}.rvtext p{margin:0 0 6px;line-height:1.55}.rvtext ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;line-height:1.5}
+.rvref{all:unset;cursor:pointer;font-family:var(--mono);font-size:.93em;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}.rvref:focus-visible{outline:2px solid var(--accent)}.rvbad{background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:0 4px}
+.rvhow summary{cursor:pointer;font-weight:600;font-size:14px}.rvhow ul{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--muted)}
 /* Machines: the list, and a service guide filling the page */
 .machrow{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;cursor:pointer}
 .machrow:hover{border-color:var(--accent)}.machrow b{font-size:18px;line-height:1.2}.machrow small{font-size:13.5px;color:var(--muted)}.machrow span{font-size:14px}.machrow .late{color:var(--bad);font-weight:700}
@@ -1740,6 +1762,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
       <div class="attbtns" style="margin:0"><button class="btn ghost" type="button" id="hr-pdf">Export month as PDF</button><button class="btn ghost" type="button" id="hr-csv">Export as CSV (Excel)</button></div>
     </div>
   </section>
+  <section id="v-review" class="stackcol page" hidden>
+    <div class="pagehead"><button type="button" class="subback" data-pageback>← Back</button><h2>Review</h2></div>
+    <div class="rvbar">
+      <div class="field"><label class="label" for="rv-period">Period</label><select id="rv-period"></select></div>
+      <div class="field" id="rv-sortf"><span class="label">Order by</span><div class="seg" id="rv-sort" role="group" aria-label="Order by"><button type="button" data-v="jobs" aria-pressed="true">Jobs</button><button type="button" data-v="days" aria-pressed="false">Days</button><button type="button" data-v="hours" aria-pressed="false">Hours</button></div></div>
+      <button type="button" class="btn ghost" id="rv-pdf" disabled>Export as PDF</button>
+      <div class="grid2" id="rv-dates" hidden><div class="field"><label class="label" for="rv-from">From</label><input id="rv-from" type="date"></div><div class="field"><label class="label" for="rv-to">To</label><input id="rv-to" type="date"></div></div>
+    </div>
+    <div id="rv-body" class="stackcol"></div>
+  </section>
   <section id="v-proc" class="stackcol page" hidden>
     <div class="pagehead"><button type="button" class="subback" data-pageback>← Back</button></div>
     <div id="procbody"></div>
@@ -1991,6 +2023,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   <button type="button" class="sideonly" data-page="search" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg></span><span class="tl">Search</span></button>
   <button type="button" class="sideonly" data-page="inbox" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5l2.6-8h11.8l2.6 8v5.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/></svg></span><span class="tl">Unassigned updates</span><b class="menucount" data-mirror="inboxcount" hidden></b></button>
   <button type="button" class="sideonly" data-page="hours" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="tl">Work hours</span></button>
+  <button type="button" class="sideonly" data-page="review" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16.5"/><path d="M6.5 17v-5M11 17V6.5M15.5 17v-7M20 17V4"/></svg></span><span class="tl">Review</span></button>
   <button type="button" class="sideonly" data-page="inv" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M9 7.8h6M9 16.2h6"/></svg></span><span class="tl">Inventory</span><b class="menucount" data-mirror="invcount" hidden></b></button>
   <button type="button" class="sideonly" data-page="mach" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h7v6H6zM9.5 9.5v4M13 5.5h4.5v13M4 13.5h11v3H4zM7 16.5v4M3.5 20.5h17"/></svg></span><span class="tl">Machines</span></button>
   <button type="button" class="sideonly" data-page="res" aria-current="false"><span class="ti"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2 2 0 0 1 7 3.5h11.5v13H7a2 2 0 0 0-2 2z"/><path d="M5 18.5a2 2 0 0 0 2 2h11.5v-4"/><path d="M9 7.5h6M9 11h4"/></svg></span><span class="tl">Resources</span></button>
@@ -2006,6 +2039,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   <div class="moretiles">
     <button type="button" class="moretile" data-page="inbox"><span class="mi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5l2.6-8h11.8l2.6 8v5.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/></svg><b class="menucount" id="inboxcount" hidden></b></span><span class="mt">Unassigned updates</span><small>Quick notes to assign</small></button>
     <button type="button" class="moretile" data-page="hours"><span class="mi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="mt">Work hours</span><small>Log time · monthly totals</small></button>
+    <button type="button" class="moretile" data-page="review"><span class="mi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.5h16.5"/><path d="M6.5 17v-5M11 17V6.5M15.5 17v-7M20 17V4"/></svg></span><span class="mt">Review</span><small>Look back over a year or any dates</small></button>
     <button type="button" class="moretile" data-page="inv"><span class="mi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M9 7.8h6M9 16.2h6"/></svg><b class="menucount" id="invcount" hidden></b></span><span class="mt">Inventory</span><small>Parts · consumables · SDS</small></button>
     <button type="button" class="moretile" data-page="mach"><span class="mi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h7v6H6zM9.5 9.5v4M13 5.5h4.5v13M4 13.5h11v3H4zM7 16.5v4M3.5 20.5h17"/></svg></span><span class="mt">Machines</span><small>Service guides · what's due</small></button>
     <button type="button" class="moretile" data-page="res"><span class="mi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2 2 0 0 1 7 3.5h11.5v13H7a2 2 0 0 0-2 2z"/><path d="M5 18.5a2 2 0 0 0 2 2h11.5v-4"/><path d="M9 7.5h6M9 11h4"/></svg></span><span class="mt">Resources</span><small>Manuals · charts · settings</small></button>
@@ -3141,12 +3175,12 @@ function navBackBtn(){try{if(histDepth()>0){skipPop++;history.back()}}catch(e){}
 // Rarely used parts of the app (reports, Diarium import) are separate files, fetched the first time they're needed
 // (and all of them once the app has settled, so an update that arrives later can't mix a new file with this page)
 const lazyMods={};let appStale=false; // appStale: a newer version has taken over since this page opened
-setTimeout(()=>{if(!appStale)["report","wiring","sheetimport","diarium"].forEach(n=>lazy(n).catch(()=>{}))},6000);
+setTimeout(()=>{if(!appStale)["report","wiring","sheetimport","diarium","review"].forEach(n=>lazy(n).catch(()=>{}))},6000);
 function lazy(name){if(appStale&&!lazyMods[name])return Promise.reject(new Error("GT Hub has a new version. Tap Reload at the top, then try again."));
   return lazyMods[name]||(lazyMods[name]=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=name+".js";
   sc.onload=res;sc.onerror=()=>{delete lazyMods[name];sc.remove();rej(new Error("Couldn't load that part of the app. Check your connection and try again."))};document.head.appendChild(sc)}))}
 const TABS=["open","cal","all","moulds"];
-const PAGES=["search","calday","inv","mach","machine","res","resview","inbox","hours","settings","account","backup","ai","share","proc","procedit","wimport"];
+const PAGES=["search","calday","inv","mach","machine","res","resview","inbox","hours","review","settings","account","backup","ai","share","proc","procedit","wimport"];
 function currentView(){return ["log",...TABS,"hist",...PAGES].find(v=>!$("#v-"+v).hidden)||"open"}
 async function leaveLogIfNeeded(target){
   if($("#v-log").hidden||target==="log")return;
@@ -3320,7 +3354,7 @@ $("#menu").addEventListener("click",async e=>{const b=e.target.closest("[data-pa
 document.addEventListener("click",e=>{if(e.target.closest("[data-pageback]"))navBackBtn()});
 
 // ---- Bottom bar: Dashboard · Calendar · All jobs · Moulds · More ----
-const MORE_PAGES=["search","inbox","hours","inv","mach","machine","res","resview","settings","account","backup","ai","proc","procedit"];
+const MORE_PAGES=["search","inbox","hours","review","inv","mach","machine","res","resview","settings","account","backup","ai","proc","procedit"];
 function moreBadges(){document.querySelectorAll("[data-mirror]").forEach(m=>{const src=$("#"+m.dataset.mirror);if(!src)return;m.hidden=src.hidden;m.textContent=src.textContent;m.className=src.className});
   const d=$("#moredot");if(d)d.hidden=$("#inboxcount").hidden&&$("#invcount").hidden}
 // the amber line above the current tab slides across to the new one
@@ -3460,6 +3494,7 @@ function show(view){
   if(view==="ai")aiRenderSettings();
   if(view==="inv")renderInv();
   if(window.machShow)machShow(view);
+  if(view==="review")lazy("review").then(()=>{if(!$("#v-review").hidden)rvShow()},e=>toast((e&&e.message)||"Couldn't open the review"));
   if(view==="res")renderRes();
   if(view==="resview")renderResView();
   if(view==="proc")renderProc();
@@ -8407,7 +8442,7 @@ $("#driveform").addEventListener("submit",async e=>{
   catch(err){toast("Couldn't save: "+(err.message||err.code))}
 });
 
-const APP_VERSION="2026.12.27-198";
+const APP_VERSION="2027.01.02-199";
 // ---------- Account, sign-in and sync start-up ----------
 let authApi=null, unsubs=[];
 function showGate(kind,msg){
@@ -8441,9 +8476,9 @@ function dataError(err){
 function startData(){
   stopData();
   unsubs.push(db.collection("moulds").onSnapshot(s=>{moulds=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>mlabel(a).localeCompare(mlabel(b),undefined,{numeric:true,sensitivity:"base"}));loaded.m=true;renderAll();renderImportHint();nwSyncSoon()},e=>{loaded.m=true;renderAll();dataError(e)}));
-  unsubs.push(db.collection("logs").onSnapshot(s=>{logs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""));loaded.l=true;renderAll();renderImportHint();formRemoteCheck();nwSyncSoon();shareKick()},e=>dataError(e)));
+  unsubs.push(db.collection("logs").onSnapshot(s=>{logs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""));loaded.l=true;renderAll();renderImportHint();formRemoteCheck();nwSyncSoon();shareKick();if(window.rvData)rvData()},e=>dataError(e)));
   unsubs.push(db.collection("procedures").onSnapshot(s=>{procedures=s.docs.map(d=>({id:d.id,...d.data()}));loaded.proc=true;renderProcLists();renderProc();renderList();ensureServiceProc()},e=>dataError(e)));
-  unsubs.push(db.collection("hours").onSnapshot(s=>{hoursList=s.docs.map(d=>({id:d.id,...d.data()}));loaded.hours=true;renderHours();renderFormHours();shareKick()},e=>dataError(e)));
+  unsubs.push(db.collection("hours").onSnapshot(s=>{hoursList=s.docs.map(d=>({id:d.id,...d.data()}));loaded.hours=true;renderHours();renderFormHours();shareKick();if(window.rvData)rvData()},e=>dataError(e)));
   unsubs.push(db.collection("inventory").onSnapshot(s=>{inventory=s.docs.map(d=>({id:d.id,...d.data()}));loaded.inv=true;renderInv();plStockRefresh();renderInvBadge();if(!$("#v-hist").hidden)renderHistParts();if(!$("#invsheet").hidden&&ivEdit)ivUsed()},e=>dataError(e)));
   unsubs.push(db.collection("shares").onSnapshot(s=>{shares=s.docs.map(d=>({id:d.id,...d.data()}));shareKick();renderShareLinks()},e=>dataError(e)));
   unsubs.push(db.collection("resources").onSnapshot(s=>{resources=s.docs.map(d=>({id:d.id,...d.data()}));loaded.res=true;renderRes();renderResView()},e=>dataError(e)));
